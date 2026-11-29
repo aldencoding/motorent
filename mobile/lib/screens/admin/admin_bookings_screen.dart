@@ -76,6 +76,8 @@ class _BookingTile extends StatelessWidget {
           Text('${formatDate(b.startDate)} - ${formatDate(b.endDate)} (${b.duration} hari)',
               style: const TextStyle(color: Colors.black54, fontSize: 12)),
           Text(formatRupiah(b.totalPrice), style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text('S&K: ${b.termsSummary ?? 'tidak tercatat'}',
+              style: const TextStyle(color: Colors.black54, fontSize: 12)),
           if (b.status == 'pending')
             Padding(
               padding: const EdgeInsets.only(top: 8),

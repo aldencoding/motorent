@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\MotorcycleController;
+use App\Http\Controllers\TermsController;
 use Illuminate\Support\Facades\Route;
 
 // Publik
@@ -20,6 +21,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/motorcycles', [MotorcycleController::class, 'index']);
     Route::get('/motorcycles/{plateNumber}', [MotorcycleController::class, 'show']);
+
+    Route::get('/terms', [TermsController::class, 'show']);
 
     // Customer
     Route::middleware('role:customer')->group(function () {

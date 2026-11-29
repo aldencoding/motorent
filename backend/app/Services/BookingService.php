@@ -15,9 +15,10 @@ use Illuminate\Support\Str;
  */
 class BookingService
 {
-    public function create(User $user, string $plateNumber, string $startDate, string $endDate): Booking
+    /** $termsVersion = versi S&K yang disetujui penyewa (sudah divalidasi controller). */
+    public function create(User $user, string $plateNumber, string $startDate, string $endDate, string $termsVersion): Booking
     {
-        return DB::transaction(function () use ($user, $plateNumber, $startDate, $endDate) {
+        return DB::transaction(function () use ($user, $plateNumber, $startDate, $endDate, $termsVersion) {
             // Kunci baris motor agar dua request bersamaan tidak membuat booking bentrok.
             $motorcycle = Motorcycle::where('is_active', true)->lockForUpdate()->find($plateNumber);
 
@@ -45,6 +46,8 @@ class BookingService
                 'price_per_day' => $pricePerDay,
                 'total_price' => bcmul((string) $pricePerDay, (string) $duration, 2),
                 'status' => Booking::STATUS_PENDING,
+                'terms_accepted_at' => now(), // waktu server, bukan dari client
+                'terms_version' => $termsVersion,
             ]);
         });
     }

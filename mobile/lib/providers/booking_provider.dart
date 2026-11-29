@@ -27,9 +27,10 @@ class BookingProvider extends ChangeNotifier {
   }
 
   /// Return null jika sukses, atau pesan error.
-  Future<String?> create(String plateNumber, String startDate, String endDate) async {
+  Future<String?> create(
+      String plateNumber, String startDate, String endDate, String termsVersion) async {
     try {
-      lastCreated = await _service.create(plateNumber, startDate, endDate);
+      lastCreated = await _service.create(plateNumber, startDate, endDate, termsVersion);
       await load();
       return null;
     } on ApiException catch (e) {

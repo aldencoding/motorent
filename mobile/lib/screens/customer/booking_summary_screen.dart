@@ -12,6 +12,7 @@ import '../../widgets/booking_widgets.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/motorcycle_image.dart';
 import '../../widgets/period_selector.dart';
+import '../../widgets/terms_sheet.dart';
 import 'e_ticket_screen.dart';
 
 /// Pemeriksaan terakhir sebelum pesanan dikirim ke backend.
@@ -28,14 +29,18 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
   bool _submitting = false;
 
   Future<void> _submit() async {
+    // Pesanan hanya dibuat setelah S&K disetujui.
+    final termsVersion = await showTermsSheet(context);
+    if (termsVersion == null || !mounted) return;
+
     setState(() => _submitting = true);
     final bookings = context.read<BookingProvider>();
     final motorcycles = context.read<MotorcycleProvider>();
-    // Persetujuan Syarat & Ketentuan akan diminta di sini, sebelum pesanan dibuat.
     final error = await bookings.create(
       widget.motorcycle.plateNumber,
       toApiDate(widget.period.start),
       toApiDate(widget.period.end),
+      termsVersion,
     );
     if (!mounted) return;
 

@@ -1,3 +1,4 @@
+import '../core/formatters.dart';
 import 'motorcycle.dart';
 import 'user.dart';
 
@@ -12,6 +13,19 @@ class Booking {
   final Motorcycle? motorcycle;
   final User? user;
 
+  /// Null untuk booking yang dibuat sebelum persetujuan S&K diwajibkan.
+  final DateTime? termsAcceptedAt;
+  final String? termsVersion;
+
+  /// Contoh: 'Disetujui 29 Nov 2026, 20:15 (versi 1.0)'
+  String? get termsSummary {
+    final at = termsAcceptedAt?.toLocal();
+    if (at == null) return null;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return 'Disetujui ${at.day} ${monthName(at.month)} ${at.year}, '
+        '${two(at.hour)}:${two(at.minute)} (versi $termsVersion)';
+  }
+
   Booking({
     required this.bookingCode,
     required this.startDate,
@@ -22,6 +36,8 @@ class Booking {
     required this.status,
     this.motorcycle,
     this.user,
+    this.termsAcceptedAt,
+    this.termsVersion,
   });
 
   bool get canCancel => status == 'pending';
@@ -40,5 +56,9 @@ class Booking {
         motorcycle:
             json['motorcycle'] != null ? Motorcycle.fromJson(json['motorcycle']) : null,
         user: json['user'] != null ? User.fromJson(json['user']) : null,
+        termsAcceptedAt: json['terms_accepted_at'] != null
+            ? DateTime.parse(json['terms_accepted_at'])
+            : null,
+        termsVersion: json['terms_version'],
       );
 }

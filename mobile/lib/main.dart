@@ -14,6 +14,7 @@ import 'services/api_client.dart';
 import 'services/auth_service.dart';
 import 'services/booking_service.dart';
 import 'services/motorcycle_service.dart';
+import 'services/terms_service.dart';
 
 void main() {
   runApp(const MotoRentApp());
@@ -32,6 +33,7 @@ class MotoRentApp extends StatelessWidget {
         ProxyProvider<ApiClient, MotorcycleService>(update: (_, api, _) => MotorcycleService(api)),
         ProxyProvider<ApiClient, BookingService>(update: (_, api, _) => BookingService(api)),
         ProxyProvider<ApiClient, AdminService>(update: (_, api, _) => AdminService(api)),
+        ProxyProvider<ApiClient, TermsService>(update: (_, api, _) => TermsService(api)),
         // State management
         ChangeNotifierProvider(create: (c) => AuthProvider(c.read<AuthService>())..init()),
         ChangeNotifierProvider(create: (c) => MotorcycleProvider(c.read<MotorcycleService>())),

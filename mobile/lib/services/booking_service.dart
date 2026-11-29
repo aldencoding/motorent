@@ -5,12 +5,16 @@ class BookingService {
   BookingService(this._api);
   final ApiClient _api;
 
-  /// Hanya mengirim motor & tanggal. Harga dan durasi dihitung backend.
-  Future<Booking> create(String plateNumber, String startDate, String endDate) async {
+  /// Mengirim motor, tanggal & persetujuan S&K. Harga, durasi, dan waktu persetujuan diisi backend.
+  /// Hanya dipanggil setelah penyewa menyetujui S&K versi [termsVersion].
+  Future<Booking> create(
+      String plateNumber, String startDate, String endDate, String termsVersion) async {
     final data = await _api.post('/bookings', body: {
       'plate_number': plateNumber,
       'start_date': startDate,
       'end_date': endDate,
+      'terms_accepted': true,
+      'terms_version': termsVersion,
     });
     return Booking.fromJson(data);
   }

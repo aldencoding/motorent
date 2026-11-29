@@ -38,6 +38,13 @@ class MotoRentApiTest extends TestCase
         ];
     }
 
+    private function bookingData(int $startPlus, int $endPlus, array $override): array
+    {
+        return array_merge($this->dates($startPlus, $endPlus), [
+            'terms_accepted' => true, 'terms_version' => config('terms.version'),
+        ], $override);
+    }
+
     public function test_register_and_login(): void
     {
         $this->postJson('/api/auth/register', [
@@ -91,7 +98,7 @@ class MotoRentApiTest extends TestCase
         $motor = $this->makeMotor();
         $this->actingAs($this->makeUser('customer', 'c@test.com'), 'sanctum');
 
-        $this->postJson('/api/bookings', array_merge($this->dates(1, 3), [
+        $this->postJson('/api/bookings', $this->bookingData(1, 3, [
             'plate_number' => $motor->plate_number, 'total_price' => 1, 'duration' => 99, 'status' => 'approved',
         ]))->assertCreated()
             ->assertJsonPath('data.duration', 3)
@@ -104,11 +111,11 @@ class MotoRentApiTest extends TestCase
         $motor = $this->makeMotor();
         $this->actingAs($this->makeUser('customer', 'c@test.com'), 'sanctum');
 
-        $this->postJson('/api/bookings', array_merge($this->dates(-1, 2), ['plate_number' => $motor->plate_number]))
+        $this->postJson('/api/bookings', $this->bookingData(-1, 2, ['plate_number' => $motor->plate_number]))
             ->assertStatus(422)->assertJsonStructure(['errors' => ['start_date']]);
-        $this->postJson('/api/bookings', array_merge($this->dates(3, 2), ['plate_number' => $motor->plate_number]))
+        $this->postJson('/api/bookings', $this->bookingData(3, 2, ['plate_number' => $motor->plate_number]))
             ->assertStatus(422)->assertJsonStructure(['errors' => ['end_date']]);
-        $this->postJson('/api/bookings', array_merge($this->dates(0, 0), ['plate_number' => $motor->plate_number]))
+        $this->postJson('/api/bookings', $this->bookingData(0, 0, ['plate_number' => $motor->plate_number]))
             ->assertCreated()->assertJsonPath('data.duration', 1);
     }
 
@@ -120,9 +127,9 @@ class MotoRentApiTest extends TestCase
         $c2 = $this->makeUser('customer', 'c2@test.com');
 
         $this->actingAs($c1, 'sanctum');
-        $b1 = $this->postJson('/api/bookings', array_merge($this->dates(1, 3), ['plate_number' => $motor->plate_number]))->json('data.booking_code');
+        $b1 = $this->postJson('/api/bookings', $this->bookingData(1, 3, ['plate_number' => $motor->plate_number]))->json('data.booking_code');
         $this->actingAs($c2, 'sanctum');
-        $b2 = $this->postJson('/api/bookings', array_merge($this->dates(3, 5), ['plate_number' => $motor->plate_number]))->json('data.booking_code');
+        $b2 = $this->postJson('/api/bookings', $this->bookingData(3, 5, ['plate_number' => $motor->plate_number]))->json('data.booking_code');
 
         $this->actingAs($admin, 'sanctum');
         $this->patchJson("/api/admin/bookings/$b1/approve")->assertOk();
@@ -130,9 +137,9 @@ class MotoRentApiTest extends TestCase
 
         // Setelah approved, booking baru yang bentrok ditolak saat dibuat.
         $this->actingAs($c2, 'sanctum');
-        $this->postJson('/api/bookings', array_merge($this->dates(2, 2), ['plate_number' => $motor->plate_number]))->assertStatus(409);
+        $this->postJson('/api/bookings', $this->bookingData(2, 2, ['plate_number' => $motor->plate_number]))->assertStatus(409);
         // Tanggal tidak bentrok boleh.
-        $this->postJson('/api/bookings', array_merge($this->dates(4, 6), ['plate_number' => $motor->plate_number]))->assertCreated();
+        $this->postJson('/api/bookings', $this->bookingData(4, 6, ['plate_number' => $motor->plate_number]))->assertCreated();
     }
 
     public function test_motorcycle_list_marks_booked_dates(): void
@@ -142,7 +149,7 @@ class MotoRentApiTest extends TestCase
         $customer = $this->makeUser('customer', 'c@test.com');
 
         $this->actingAs($customer, 'sanctum');
-        $code = $this->postJson('/api/bookings', array_merge($this->dates(2, 4), ['plate_number' => $booked->plate_number]))->json('data.booking_code');
+        $code = $this->postJson('/api/bookings', $this->bookingData(2, 4, ['plate_number' => $booked->plate_number]))->json('data.booking_code');
         $url = fn (int $from, int $to) => '/api/motorcycles?'.http_build_query($this->dates($from, $to));
 
         // Booking pending belum mengunci tanggal.
@@ -160,6 +167,32 @@ class MotoRentApiTest extends TestCase
         $this->getJson('/api/motorcycles?start_date='.now()->toDateString())->assertStatus(422);
     }
 
+    public function test_booking_requires_accepting_latest_terms(): void
+    {
+        $motor = $this->makeMotor();
+        $this->actingAs($this->makeUser('customer', 'c@test.com'), 'sanctum');
+        $plate = ['plate_number' => $motor->plate_number];
+
+        $this->getJson('/api/terms')->assertOk()
+            ->assertJsonPath('data.version', config('terms.version'))
+            ->assertJsonStructure(['data' => ['sections' => [['title', 'body']]]]);
+
+        // Tanpa persetujuan, ditolak, atau versi lama: booking tidak dibuat.
+        $this->postJson('/api/bookings', array_merge($this->dates(1, 2), $plate))
+            ->assertStatus(422)->assertJsonStructure(['errors' => ['terms_accepted', 'terms_version']]);
+        $this->postJson('/api/bookings', $this->bookingData(1, 2, $plate + ['terms_accepted' => false]))
+            ->assertStatus(422)->assertJsonStructure(['errors' => ['terms_accepted']]);
+        $this->postJson('/api/bookings', $this->bookingData(1, 2, $plate + ['terms_version' => '0.9']))
+            ->assertStatus(422)->assertJsonStructure(['errors' => ['terms_version']]);
+        $this->assertSame(0, Booking::count());
+
+        // Waktu persetujuan diisi server, nilai dari client diabaikan.
+        $this->freezeSecond();
+        $code = $this->postJson('/api/bookings', $this->bookingData(1, 2, $plate + ['terms_accepted_at' => '2000-01-01']))
+            ->assertCreated()->assertJsonPath('data.terms_version', config('terms.version'))->json('data.booking_code');
+        $this->assertTrue(now()->equalTo(Booking::find($code)->terms_accepted_at));
+    }
+
     public function test_cancel_rules(): void
     {
         $motor = $this->makeMotor();
@@ -168,7 +201,7 @@ class MotoRentApiTest extends TestCase
         $admin = $this->makeUser('admin', 'a@test.com');
 
         $this->actingAs($owner, 'sanctum');
-        $id = $this->postJson('/api/bookings', array_merge($this->dates(1, 2), ['plate_number' => $motor->plate_number]))->json('data.booking_code');
+        $id = $this->postJson('/api/bookings', $this->bookingData(1, 2, ['plate_number' => $motor->plate_number]))->json('data.booking_code');
 
         $this->actingAs($other, 'sanctum');
         $this->patchJson("/api/bookings/$id/cancel")->assertForbidden();
@@ -189,8 +222,8 @@ class MotoRentApiTest extends TestCase
         $admin = $this->makeUser('admin', 'a@test.com');
 
         $this->actingAs($customer, 'sanctum');
-        $b1 = $this->postJson('/api/bookings', array_merge($this->dates(1, 2), ['plate_number' => $motor->plate_number]))->json('data.booking_code');
-        $b2 = $this->postJson('/api/bookings', array_merge($this->dates(5, 6), ['plate_number' => $motor->plate_number]))->json('data.booking_code');
+        $b1 = $this->postJson('/api/bookings', $this->bookingData(1, 2, ['plate_number' => $motor->plate_number]))->json('data.booking_code');
+        $b2 = $this->postJson('/api/bookings', $this->bookingData(5, 6, ['plate_number' => $motor->plate_number]))->json('data.booking_code');
 
         $this->actingAs($admin, 'sanctum');
         $this->patchJson("/api/admin/bookings/$b1/complete")->assertStatus(422); // belum approved
@@ -212,7 +245,7 @@ class MotoRentApiTest extends TestCase
         $admin = $this->makeUser('admin', 'a@test.com');
 
         $this->actingAs($customer, 'sanctum');
-        $this->postJson('/api/bookings', array_merge($this->dates(1, 2), ['plate_number' => $withBooking->plate_number]))->assertCreated();
+        $this->postJson('/api/bookings', $this->bookingData(1, 2, ['plate_number' => $withBooking->plate_number]))->assertCreated();
 
         $this->actingAs($admin, 'sanctum');
         $this->deleteJson('/api/motorcycles/'.rawurlencode($withBooking->plate_number))->assertOk();

@@ -67,6 +67,10 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                     DetailRow('Durasi', '${b.duration} hari'),
                     DetailRow('Total', formatRupiah(b.totalPrice), emphasized: true),
                   ]),
+                  if (b.termsSummary != null) ...[
+                    const SizedBox(height: 12),
+                    SectionCard(title: 'Syarat & Ketentuan', children: [Text(b.termsSummary!)]),
+                  ],
                   if (b.canCancel) ...[
                     const SizedBox(height: 16),
                     OutlinedButton(

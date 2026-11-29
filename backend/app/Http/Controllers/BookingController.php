@@ -6,6 +6,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models\Booking;
 use App\Services\BookingService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
 {
@@ -13,16 +14,24 @@ class BookingController extends Controller
     {
     }
 
-    // Hanya menerima motorcycle_id & tanggal. Durasi/harga/status diabaikan walau dikirim client.
+    // Hanya menerima plat nomor, tanggal & persetujuan S&K. Durasi/harga/status diabaikan walau dikirim client.
     public function store(Request $request)
     {
         $data = $request->validate([
             'plate_number' => 'required|string|max:20',
             'start_date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
+            'terms_accepted' => 'accepted',
+            'terms_version' => ['required', 'string', Rule::in([config('terms.version')])],
+        ], [
+            'terms_accepted.accepted' => 'Anda harus menyetujui Syarat & Ketentuan.',
+            'terms_version.required' => 'Anda harus menyetujui Syarat & Ketentuan.',
+            'terms_version.in' => 'Syarat & Ketentuan sudah diperbarui. Baca dan setujui lagi.',
         ]);
 
-        $booking = $this->bookings->create($request->user(), $data['plate_number'], $data['start_date'], $data['end_date']);
+        $booking = $this->bookings->create(
+            $request->user(), $data['plate_number'], $data['start_date'], $data['end_date'], $data['terms_version'],
+        );
 
         return ApiResponse::success($booking->load('motorcycle'), 'Booking berhasil dibuat, menunggu persetujuan admin.', 201);
     }
