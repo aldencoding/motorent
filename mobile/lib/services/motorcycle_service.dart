@@ -1,12 +1,20 @@
+import '../core/formatters.dart';
 import '../models/motorcycle.dart';
+import '../models/rental_period.dart';
 import 'api_client.dart';
 
 class MotorcycleService {
   MotorcycleService(this._api);
   final ApiClient _api;
 
-  Future<List<Motorcycle>> getAll() async {
-    final data = await _api.get('/motorcycles') as List;
+  /// Jika [period] diisi, tiap motor membawa info `is_booked` untuk tanggal tersebut.
+  Future<List<Motorcycle>> getAll({RentalPeriod? period}) async {
+    final data = await _api.get(
+      '/motorcycles',
+      query: period == null
+          ? null
+          : {'start_date': toApiDate(period.start), 'end_date': toApiDate(period.end)},
+    ) as List;
     return data.map((e) => Motorcycle.fromJson(e)).toList();
   }
 

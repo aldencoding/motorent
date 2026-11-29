@@ -10,9 +10,21 @@ use Illuminate\Validation\Rule;
 class MotorcycleController extends Controller
 {
     // Customer hanya melihat is_active=true. Admin melihat semuanya.
+    // Jika start_date & end_date dikirim, tiap motor diberi is_booked (bentrok booking approved).
     public function index(Request $request)
     {
+        $dates = $request->validate([
+            'start_date' => 'required_with:end_date|date_format:Y-m-d',
+            'end_date' => 'required_with:start_date|date_format:Y-m-d|after_or_equal:start_date',
+        ]);
+
         $query = Motorcycle::query()->orderBy('name');
+
+        if ($dates) {
+            $query->withExists(['bookings as is_booked' => fn ($q) => $q->approvedOverlapping(
+                $dates['start_date'], $dates['end_date'],
+            )]);
+        }
 
         if (! $request->user()->isAdmin()) {
             $query->where('is_active', true);

@@ -135,6 +135,31 @@ class MotoRentApiTest extends TestCase
         $this->postJson('/api/bookings', array_merge($this->dates(4, 6), ['plate_number' => $motor->plate_number]))->assertCreated();
     }
 
+    public function test_motorcycle_list_marks_booked_dates(): void
+    {
+        $booked = $this->makeMotor(['plate_number' => 'A 1', 'name' => 'A']);
+        $this->makeMotor(['plate_number' => 'A 2', 'name' => 'B']);
+        $customer = $this->makeUser('customer', 'c@test.com');
+
+        $this->actingAs($customer, 'sanctum');
+        $code = $this->postJson('/api/bookings', array_merge($this->dates(2, 4), ['plate_number' => $booked->plate_number]))->json('data.booking_code');
+        $url = fn (int $from, int $to) => '/api/motorcycles?'.http_build_query($this->dates($from, $to));
+
+        // Booking pending belum mengunci tanggal.
+        $this->getJson($url(2, 4))->assertOk()->assertJsonPath('data.0.is_booked', false);
+
+        Booking::find($code)->update(['status' => Booking::STATUS_APPROVED]);
+
+        // Bentrok di tepi rentang (hari terakhir sewa) ikut dihitung.
+        $this->getJson($url(4, 6))->assertJsonPath('data.0.is_booked', true)->assertJsonPath('data.1.is_booked', false);
+        $this->getJson($url(1, 2))->assertJsonPath('data.0.is_booked', true);
+        $this->getJson($url(5, 6))->assertJsonPath('data.0.is_booked', false);
+
+        // Tanpa tanggal, respons tetap seperti semula.
+        $this->getJson('/api/motorcycles')->assertOk()->assertJsonMissingPath('data.0.is_booked');
+        $this->getJson('/api/motorcycles?start_date='.now()->toDateString())->assertStatus(422);
+    }
+
     public function test_cancel_rules(): void
     {
         $motor = $this->makeMotor();

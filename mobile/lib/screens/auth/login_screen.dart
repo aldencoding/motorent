@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/gradient_header.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -36,18 +36,22 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final loading = context.watch<AuthProvider>().isLoading;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
+      body: SingleChildScrollView(
+        child: Column(children: [
+          const GradientHeader(
+            overlap: 24,
+            child: Column(children: [
+              SizedBox(height: 24),
+              Icon(Icons.two_wheeler, size: 72, color: Colors.white),
+              Text('MotoRent', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
+              Text('Rental motor mudah & cepat', style: TextStyle(color: Colors.white70)),
+            ]),
+          ),
+          Padding(
             padding: const EdgeInsets.all(24),
             child: Form(
               key: _formKey,
               child: Column(children: [
-                const Icon(Icons.two_wheeler, size: 72, color: AppColors.primary),
-                const Text('MotoRent',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                const Text('Rental motor mudah & cepat', style: TextStyle(color: Colors.black54)),
-                const SizedBox(height: 32),
                 TextFormField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
@@ -75,7 +79,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ]),
             ),
           ),
-        ),
+        ]),
       ),
     );
   }

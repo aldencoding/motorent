@@ -26,6 +26,9 @@ class Booking {
 
   bool get canCancel => status == 'pending';
 
+  /// Masih berjalan (tab "Aktif"); selain itu masuk riwayat.
+  bool get isOngoing => status == 'pending' || status == 'approved';
+
   factory Booking.fromJson(Map<String, dynamic> json) => Booking(
         bookingCode: json['booking_code'],
         startDate: json['start_date'],

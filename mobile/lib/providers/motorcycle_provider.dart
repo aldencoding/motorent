@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/api_exception.dart';
 import '../models/motorcycle.dart';
+import '../models/rental_period.dart';
 import '../services/motorcycle_service.dart';
 
 class MotorcycleProvider extends ChangeNotifier {
@@ -12,17 +13,33 @@ class MotorcycleProvider extends ChangeNotifier {
   bool isLoading = false;
   String? error;
 
+  /// Tanggal pencarian customer. Null untuk admin (daftar semua motor).
+  RentalPeriod? period;
+
+  // Hanya respons dari request terbaru yang dipakai (tanggal bisa diganti saat masih memuat).
+  int _request = 0;
+
   Future<void> load() async {
+    final request = ++_request;
     isLoading = true;
     error = null;
     notifyListeners();
     try {
-      motorcycles = await _service.getAll();
+      final result = await _service.getAll(period: period);
+      if (request != _request) return;
+      motorcycles = result;
     } on ApiException catch (e) {
+      if (request != _request) return;
       error = e.message;
     }
     isLoading = false;
     notifyListeners();
+  }
+
+  /// Ganti tanggal sewa lalu muat ulang ketersediaan.
+  Future<void> search(RentalPeriod newPeriod) {
+    period = newPeriod;
+    return load();
   }
 
   // --- admin: return null jika sukses, atau pesan error ---
@@ -49,7 +66,10 @@ class MotorcycleProvider extends ChangeNotifier {
   }
 
   void clear() {
+    _request++; // abaikan respons yang masih berjalan
     motorcycles = [];
+    period = null;
+    isLoading = false;
     error = null;
     notifyListeners();
   }

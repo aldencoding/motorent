@@ -107,17 +107,12 @@ class BookingService
         });
     }
 
-    /**
-     * Tanggal bentrok jika: start_lama <= end_baru DAN end_lama >= start_baru
-     * (tanggal akhir ikut dihitung sebagai hari sewa). Hanya booking approved yang diperhitungkan.
-     */
+    // Aturan bentrok tanggal ada di Booking::scopeApprovedOverlapping.
     private function hasApprovedConflict(string $plateNumber, string $startDate, string $endDate, ?string $exceptBookingCode = null): bool
     {
         return Booking::where('plate_number', $plateNumber)
-            ->where('status', Booking::STATUS_APPROVED)
+            ->approvedOverlapping($startDate, $endDate)
             ->when($exceptBookingCode, fn ($q) => $q->where('booking_code', '!=', $exceptBookingCode))
-            ->where('start_date', '<=', $endDate)
-            ->where('end_date', '>=', $startDate)
             ->exists();
     }
 }

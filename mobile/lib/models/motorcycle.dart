@@ -21,9 +21,22 @@ class Motorcycle {
     this.imageUrl,
     required this.status,
     required this.isActive,
+    this.isBooked = false,
   });
 
+  /// Sudah ada booking approved pada tanggal yang dicari (hanya terisi saat mencari per tanggal).
+  final bool isBooked;
+
   bool get isAvailable => isActive && status == 'available';
+
+  bool get canBeRented => isAvailable && !isBooked;
+
+  /// Status yang ditampilkan di UI.
+  String get displayStatus {
+    if (!isActive) return 'inactive';
+    if (status == 'available' && isBooked) return 'booked';
+    return status;
+  }
 
   factory Motorcycle.fromJson(Map<String, dynamic> json) => Motorcycle(
         name: json['name'],
@@ -36,5 +49,6 @@ class Motorcycle {
         imageUrl: json['image_url'],
         status: json['status'],
         isActive: json['is_active'] == true || json['is_active'] == 1,
+        isBooked: json['is_booked'] == true || json['is_booked'] == 1,
       );
 }

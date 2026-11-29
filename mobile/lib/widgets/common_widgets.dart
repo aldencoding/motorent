@@ -77,7 +77,11 @@ class EmptyView extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(message, style: const TextStyle(color: Colors.black54)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.inbox_outlined, size: 56, color: Colors.black26),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+          ]),
         ),
       );
 }
@@ -86,20 +90,22 @@ class StatusChip extends StatelessWidget {
   const StatusChip(this.status, {super.key});
   final String status;
 
-  static const _colors = {
-    'pending': Colors.orange,
-    'approved': Colors.blue,
-    'rejected': Colors.red,
-    'cancelled': Colors.grey,
-    'completed': Colors.green,
-    'available': Colors.green,
-    'unavailable': Colors.red,
-    'maintenance': Colors.orange,
+  static const _styles = {
+    'pending': ('Menunggu', Colors.orange),
+    'approved': ('Disetujui', Colors.blue),
+    'rejected': ('Ditolak', Colors.red),
+    'cancelled': ('Dibatalkan', Colors.grey),
+    'completed': ('Selesai', Colors.green),
+    'available': ('Tersedia', Colors.green),
+    'unavailable': ('Tidak tersedia', Colors.red),
+    'maintenance': ('Perawatan', Colors.orange),
+    'booked': ('Sudah dipesan', Colors.red),
+    'inactive': ('Nonaktif', Colors.grey),
   };
 
   @override
   Widget build(BuildContext context) {
-    final color = _colors[status] ?? Colors.grey;
+    final (label, color) = _styles[status] ?? (status, Colors.grey);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -107,7 +113,7 @@ class StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        status.toUpperCase(),
+        label,
         style: TextStyle(color: color.shade700, fontSize: 11, fontWeight: FontWeight.w600),
       ),
     );

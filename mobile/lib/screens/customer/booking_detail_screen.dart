@@ -6,6 +6,7 @@ import '../../core/formatters.dart';
 import '../../models/booking.dart';
 import '../../providers/booking_provider.dart';
 import '../../services/booking_service.dart';
+import '../../widgets/booking_widgets.dart';
 import '../../widgets/common_widgets.dart';
 
 class BookingDetailScreen extends StatefulWidget {
@@ -59,26 +60,13 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
           : b == null
               ? const LoadingView()
               : ListView(padding: const EdgeInsets.all(16), children: [
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          Text(b.bookingCode, style: const TextStyle(fontWeight: FontWeight.w700)),
-                          StatusChip(b.status),
-                        ]),
-                        const Divider(height: 24),
-                        _row('Motor', b.motorcycle?.name ?? '-'),
-                        _row('Plat nomor', b.motorcycle?.plateNumber ?? '-'),
-                        _row('Tanggal mulai', formatDate(b.startDate)),
-                        _row('Tanggal selesai', formatDate(b.endDate)),
-                        _row('Durasi', '${b.duration} hari'),
-                        _row('Harga / hari', formatRupiah(b.pricePerDay)),
-                        const Divider(height: 24),
-                        _row('Total', formatRupiah(b.totalPrice), bold: true),
-                      ]),
-                    ),
-                  ),
+                  TicketCard(booking: b),
+                  const SizedBox(height: 12),
+                  SectionCard(title: 'Rincian harga', children: [
+                    DetailRow('Harga / hari', formatRupiah(b.pricePerDay)),
+                    DetailRow('Durasi', '${b.duration} hari'),
+                    DetailRow('Total', formatRupiah(b.totalPrice), emphasized: true),
+                  ]),
                   if (b.canCancel) ...[
                     const SizedBox(height: 16),
                     OutlinedButton(
@@ -91,12 +79,4 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                 ]),
     );
   }
-
-  Widget _row(String label, String value, {bool bold = false}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(label, style: const TextStyle(color: Colors.black54)),
-          Text(value, style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
-        ]),
-      );
 }

@@ -3,8 +3,18 @@ import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   static const primary = Color(0xFF0B2A5B); // dark blue
-  static const accent = Color(0xFFF58220); // orange
-  static const background = Color(0xFFF3F4F6); // light gray
+  static const primaryLight = Color(0xFF1B5FB8); // ujung gradasi header
+  static const accent = Color(0xFFF58220); // orange (harga, sorotan)
+  static const action = Color(0xFFDD6208); // orange lebih gelap untuk tombol utama
+  static const background = Color(0xFFF2F5FA);
+  static const muted = Color(0xFF667085);
+  static const border = Color(0xFFE4E7EC);
+
+  static const headerGradient = LinearGradient(
+    colors: [primary, primaryLight],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 }
 
 ThemeData buildAppTheme() {
@@ -18,6 +28,10 @@ ThemeData buildAppTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
+  );
+  final fieldBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: const BorderSide(color: AppColors.border),
   );
 
   return base.copyWith(
@@ -33,24 +47,39 @@ ThemeData buildAppTheme() {
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
-      elevation: 1,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        minimumSize: const Size.fromHeight(48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        backgroundColor: AppColors.action,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(50),
+        textStyle: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+      border: fieldBorder,
+      enabledBorder: fieldBorder,
+    ),
+    chipTheme: base.chipTheme.copyWith(
+      backgroundColor: Colors.white,
+      selectedColor: AppColors.primary.withValues(alpha: 0.12),
+      side: const BorderSide(color: AppColors.border),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      indicatorColor: AppColors.accent.withValues(alpha: 0.25),
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: AppColors.accent.withValues(alpha: 0.18),
     ),
   );
 }

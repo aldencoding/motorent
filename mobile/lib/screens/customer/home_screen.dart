@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme.dart';
+import '../../models/rental_period.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/motorcycle_provider.dart';
-import '../../widgets/common_widgets.dart';
-import '../../widgets/motorcycle_card.dart';
-import 'motorcycle_detail_screen.dart';
+import '../../widgets/gradient_header.dart';
+import '../../widgets/period_selector.dart';
+import 'search_results_screen.dart';
 
+/// Beranda: pilih tanggal dulu, baru cari motor.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -15,48 +18,111 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => context.read<MotorcycleProvider>().load());
+  RentalPeriod _period = RentalPeriod.startingFrom(DateTime.now());
+
+  Future<void> _changePeriod() async {
+    final picked = await pickRentalPeriod(context, _period);
+    if (picked != null && mounted) setState(() => _period = picked);
+  }
+
+  Future<void> _search() async {
+    final provider = context.read<MotorcycleProvider>();
+    // Jika app terbuka melewati tengah malam, tanggal lama tidak dipakai lagi.
+    final period = _period.validFrom(DateTime.now());
+    provider.search(period);
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchResultsScreen()));
+    // Tanggal bisa diubah di halaman hasil; samakan dengan beranda.
+    if (mounted) setState(() => _period = provider.period ?? period);
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<MotorcycleProvider>();
     final name = context.watch<AuthProvider>().user?.name ?? '';
 
-    Widget body;
-    if (provider.isLoading && provider.motorcycles.isEmpty) {
-      body = const LoadingView();
-    } else if (provider.error != null) {
-      body = ErrorView(message: provider.error!, onRetry: provider.load);
-    } else if (provider.motorcycles.isEmpty) {
-      body = const EmptyView('Belum ada motor tersedia.');
-    } else {
-      body = RefreshIndicator(
-        onRefresh: provider.load,
-        child: ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: provider.motorcycles.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (_, i) {
-            final m = provider.motorcycles[i];
-            return MotorcycleCard(
-              motorcycle: m,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => MotorcycleDetailScreen(plateNumber: m.plateNumber)),
-              ),
-            );
-          },
-        ),
-      );
-    }
-
     return Scaffold(
-      appBar: AppBar(title: Text('Halo, $name')),
-      body: body,
+      body: SingleChildScrollView(
+        child: Column(children: [
+          Stack(children: [
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              bottom: 60,
+              child: GradientHeader(child: SizedBox.shrink()),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Halo, $name',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white70)),
+                      const Text('Mau sewa motor kapan?',
+                          style: TextStyle(
+                              color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
+                  const SizedBox(height: 20),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(children: [
+                        PeriodSelector(period: _period, onTap: _changePeriod),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: _search,
+                          icon: const Icon(Icons.search),
+                          label: const Text('Cari Motor'),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ]),
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Cara menyewa', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+              SizedBox(height: 12),
+              _HowTo(Icons.calendar_month_outlined, 'Pilih tanggal',
+                  'Tentukan hari mulai dan selesai sewa.'),
+              _HowTo(Icons.two_wheeler, 'Pilih motor',
+                  'Bandingkan harga motor yang tersedia.'),
+              _HowTo(Icons.confirmation_number_outlined, 'Buat pesanan',
+                  'Dapatkan kode booking, lalu tunggu persetujuan admin.'),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
+}
+
+class _HowTo extends StatelessWidget {
+  const _HowTo(this.icon, this.title, this.subtitle);
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Card(
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: AppColors.primary.withValues(alpha: 0.08),
+              child: Icon(icon, color: AppColors.primary),
+            ),
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            subtitle: Text(subtitle, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+          ),
+        ),
+      );
 }

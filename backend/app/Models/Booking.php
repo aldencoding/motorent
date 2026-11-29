@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -31,6 +32,17 @@ class Booking extends Model
             'price_per_day' => 'decimal:2',
             'total_price' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Booking approved yang bentrok dengan rentang tanggal (tanggal akhir ikut dihitung sebagai hari sewa):
+     * start_lama <= end_baru DAN end_lama >= start_baru.
+     */
+    public function scopeApprovedOverlapping(Builder $query, string $startDate, string $endDate): Builder
+    {
+        return $query->where('status', self::STATUS_APPROVED)
+            ->whereDate('start_date', '<=', $endDate)
+            ->whereDate('end_date', '>=', $startDate);
     }
 
     public function user(): BelongsTo
