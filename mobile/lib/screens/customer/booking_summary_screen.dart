@@ -13,7 +13,7 @@ import '../../widgets/common_widgets.dart';
 import '../../widgets/motorcycle_image.dart';
 import '../../widgets/period_selector.dart';
 import '../../widgets/terms_sheet.dart';
-import 'e_ticket_screen.dart';
+import 'payment_screen.dart';
 
 /// Pemeriksaan terakhir sebelum pesanan dikirim ke backend.
 class BookingSummaryScreen extends StatefulWidget {
@@ -53,7 +53,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
     // Halaman pencarian dibuang agar tombol kembali tidak memesan dua kali.
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => ETicketScreen(booking: bookings.lastCreated!)),
+      MaterialPageRoute(builder: (_) => PaymentScreen(booking: bookings.lastCreated!)),
       (route) => route.isFirst,
     );
   }

@@ -12,8 +12,12 @@ String toApiDate(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
 const _days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-/// [month] 1-12. Contoh: 8 -> 'Agu'
-String monthName(int month) => _months[month - 1];
+/// Waktu dari server (UTC) ditampilkan dalam jam perangkat. Contoh: '29 Nov 2026, 20:15'
+String formatDateTime(DateTime value) {
+  final t = value.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${t.day} ${_months[t.month - 1]} ${t.year}, ${two(t.hour)}:${two(t.minute)}';
+}
 
 /// Contoh: 'Sen, 23 Nov 2026'
 String formatDayDate(DateTime date) =>

@@ -6,17 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Http\Responses\ApiResponse;
 use App\Models\Booking;
 use App\Services\BookingService;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
 
 class AdminBookingController extends Controller
 {
-    public function __construct(private BookingService $bookings)
+    public function __construct(private BookingService $bookings, private PaymentService $payments)
     {
     }
 
     public function index(Request $request)
     {
-        $list = Booking::with(['motorcycle', 'user'])
+        $this->payments->expireOverdue();
+
+        $list = Booking::with(['motorcycle', 'user', 'payment'])
             ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
             ->latest()
             ->get();
@@ -28,20 +31,20 @@ class AdminBookingController extends Controller
     {
         $booking = $this->bookings->approve(Booking::findOrFail($bookingCode));
 
-        return ApiResponse::success($booking->load(['motorcycle', 'user']), 'Booking di-approve.');
+        return ApiResponse::success($booking->load(['motorcycle', 'user', 'payment']), 'Booking di-approve.');
     }
 
     public function reject(string $bookingCode)
     {
         $booking = $this->bookings->reject(Booking::findOrFail($bookingCode));
 
-        return ApiResponse::success($booking->load(['motorcycle', 'user']), 'Booking di-reject.');
+        return ApiResponse::success($booking->load(['motorcycle', 'user', 'payment']), 'Booking di-reject.');
     }
 
     public function complete(string $bookingCode)
     {
         $booking = $this->bookings->complete(Booking::findOrFail($bookingCode));
 
-        return ApiResponse::success($booking->load(['motorcycle', 'user']), 'Booking diselesaikan.');
+        return ApiResponse::success($booking->load(['motorcycle', 'user', 'payment']), 'Booking diselesaikan.');
     }
 }

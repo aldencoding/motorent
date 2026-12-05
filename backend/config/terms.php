@@ -6,7 +6,7 @@
  * dan penyewa wajib menyetujui versi terbaru.
  */
 return [
-    'version' => '1.0',
+    'version' => '1.1',
 
     'sections' => [
         [
@@ -14,8 +14,8 @@ return [
             'body' => 'Penyewa berusia minimal 17 tahun, memiliki KTP dan SIM C yang masih berlaku, serta menunjukkannya saat mengambil motor.',
         ],
         [
-            'title' => 'Pemesanan dan persetujuan',
-            'body' => 'Pesanan berstatus menunggu sampai disetujui admin. Motor belum dipastikan untuk penyewa sebelum pesanan disetujui.',
+            'title' => 'Pemesanan dan pembayaran',
+            'body' => 'Pesanan harus dibayar sebelum batas waktu yang tertera di aplikasi. Selama menunggu pembayaran tanggal motor ditahan untuk penyewa; pesanan disetujui otomatis setelah lunas dan kedaluwarsa jika tidak dibayar.',
         ],
         [
             'title' => 'Masa sewa dan pengembalian',
@@ -31,7 +31,7 @@ return [
         ],
         [
             'title' => 'Pembatalan',
-            'body' => 'Pesanan dapat dibatalkan oleh penyewa selama statusnya masih menunggu persetujuan.',
+            'body' => 'Pesanan dapat dibatalkan oleh penyewa selama belum dibayar. Pengembalian dana untuk pembayaran yang diterima setelah pesanan batal atau kedaluwarsa diurus bersama admin.',
         ],
     ],
 ];

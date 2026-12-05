@@ -27,4 +27,12 @@ class BookingService {
   Future<Booking> getById(String bookingCode) async => Booking.fromJson(await _api.get('/bookings/$bookingCode'));
 
   Future<Booking> cancel(String bookingCode) async => Booking.fromJson(await _api.patch('/bookings/$bookingCode/cancel'));
+
+  /// Tautan halaman bayar Midtrans (Snap) untuk booking yang belum dibayar.
+  Future<String> pay(String bookingCode) async =>
+      (await _api.post('/bookings/$bookingCode/pay'))['redirect_url'] as String;
+
+  /// Minta backend mengecek status pembayaran ke Midtrans.
+  Future<Booking> checkPayment(String bookingCode) async =>
+      Booking.fromJson(await _api.post('/bookings/$bookingCode/payment/check'));
 }

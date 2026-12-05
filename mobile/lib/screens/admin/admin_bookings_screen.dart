@@ -78,6 +78,12 @@ class _BookingTile extends StatelessWidget {
           Text(formatRupiah(b.totalPrice), style: const TextStyle(fontWeight: FontWeight.w600)),
           Text('S&K: ${b.termsSummary ?? 'tidak tercatat'}',
               style: const TextStyle(color: Colors.black54, fontSize: 12)),
+          if (b.payment != null || b.canPay)
+            Text('Bayar: ${b.payment?.summary ?? 'Menunggu pembayaran'}',
+                style: const TextStyle(color: Colors.black54, fontSize: 12)),
+          if (b.needsRefund)
+            const Text('Perlu refund manual (cek dashboard Midtrans).',
+                style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.w600)),
           if (b.status == 'pending')
             Padding(
               padding: const EdgeInsets.only(top: 8),

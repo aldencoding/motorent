@@ -6,11 +6,28 @@ use App\Models\Booking;
 use App\Models\Motorcycle;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class MotoRentApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Tidak ada panggilan jaringan sungguhan: Midtrans dipalsukan.
+        config(['services.midtrans.server_key' => 'test-server-key']);
+        Http::preventStrayRequests();
+        Http::fake(['api.sandbox.midtrans.com/*' => Http::response(['status_code' => '404'])]);
+    }
+
+    /** Booking lama (sebelum ada pembayaran) yang masih menunggu keputusan admin. */
+    private function makeLegacyPending(string $code): void
+    {
+        Booking::whereKey($code)->update(['status' => Booking::STATUS_PENDING, 'payment_expires_at' => null]);
+    }
 
     private function makeUser(string $role, string $email): User
     {
@@ -103,7 +120,7 @@ class MotoRentApiTest extends TestCase
         ]))->assertCreated()
             ->assertJsonPath('data.duration', 3)
             ->assertJsonPath('data.total_price', '240000.00')
-            ->assertJsonPath('data.status', 'pending');
+            ->assertJsonPath('data.status', 'awaiting_payment');
     }
 
     public function test_booking_date_validation(): void
@@ -128,8 +145,11 @@ class MotoRentApiTest extends TestCase
 
         $this->actingAs($c1, 'sanctum');
         $b1 = $this->postJson('/api/bookings', $this->bookingData(1, 3, ['plate_number' => $motor->plate_number]))->json('data.booking_code');
+        $this->makeLegacyPending($b1);
         $this->actingAs($c2, 'sanctum');
         $b2 = $this->postJson('/api/bookings', $this->bookingData(3, 5, ['plate_number' => $motor->plate_number]))->json('data.booking_code');
+
+        $this->makeLegacyPending($b2);
 
         $this->actingAs($admin, 'sanctum');
         $this->patchJson("/api/admin/bookings/$b1/approve")->assertOk();
@@ -152,8 +172,10 @@ class MotoRentApiTest extends TestCase
         $code = $this->postJson('/api/bookings', $this->bookingData(2, 4, ['plate_number' => $booked->plate_number]))->json('data.booking_code');
         $url = fn (int $from, int $to) => '/api/motorcycles?'.http_build_query($this->dates($from, $to));
 
-        // Booking pending belum mengunci tanggal.
-        $this->getJson($url(2, 4))->assertOk()->assertJsonPath('data.0.is_booked', false);
+        // Menunggu pembayaran sudah mengunci tanggal, booking batal tidak.
+        $this->getJson($url(2, 4))->assertOk()->assertJsonPath('data.0.is_booked', true);
+        Booking::find($code)->update(['status' => Booking::STATUS_CANCELLED]);
+        $this->getJson($url(2, 4))->assertJsonPath('data.0.is_booked', false);
 
         Booking::find($code)->update(['status' => Booking::STATUS_APPROVED]);
 
@@ -226,6 +248,10 @@ class MotoRentApiTest extends TestCase
         $b2 = $this->postJson('/api/bookings', $this->bookingData(5, 6, ['plate_number' => $motor->plate_number]))->json('data.booking_code');
 
         $this->actingAs($admin, 'sanctum');
+        $this->patchJson("/api/admin/bookings/$b1/approve")->assertStatus(422); // belum dibayar
+        $this->getJson('/api/admin/dashboard')->assertJsonPath('data.unpaid_bookings', 2);
+        $this->makeLegacyPending($b1);
+        $this->makeLegacyPending($b2);
         $this->patchJson("/api/admin/bookings/$b1/complete")->assertStatus(422); // belum approved
         $this->patchJson("/api/admin/bookings/$b1/approve")->assertOk()->assertJsonPath('data.status', 'approved');
         $this->patchJson("/api/admin/bookings/$b1/complete")->assertOk()->assertJsonPath('data.status', 'completed');

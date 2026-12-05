@@ -5,12 +5,13 @@ namespace App\Http\Controllers;
 use App\Http\Responses\ApiResponse;
 use App\Models\Booking;
 use App\Services\BookingService;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
 {
-    public function __construct(private BookingService $bookings)
+    public function __construct(private BookingService $bookings, private PaymentService $payments)
     {
     }
 
@@ -33,12 +34,15 @@ class BookingController extends Controller
             $request->user(), $data['plate_number'], $data['start_date'], $data['end_date'], $data['terms_version'],
         );
 
-        return ApiResponse::success($booking->load('motorcycle'), 'Booking berhasil dibuat, menunggu persetujuan admin.', 201);
+        return ApiResponse::success($booking->load(['motorcycle', 'payment']),
+            'Booking berhasil dibuat, selesaikan pembayaran.', 201);
     }
 
     public function my(Request $request)
     {
-        $list = Booking::with('motorcycle')
+        $this->payments->expireOverdue(userEmail: $request->user()->email);
+
+        $list = Booking::with(['motorcycle', 'payment'])
             ->where('user_email', $request->user()->email)
             ->latest()
             ->get();
@@ -48,12 +52,17 @@ class BookingController extends Controller
 
     public function show(Request $request, string $bookingCode)
     {
-        $booking = Booking::with(['motorcycle', 'user'])->findOrFail($bookingCode);
+        $booking = Booking::with(['motorcycle', 'user', 'payment'])->findOrFail($bookingCode);
         $user = $request->user();
 
         // Customer hanya boleh melihat booking miliknya.
         if (! $user->isAdmin() && $booking->user_email !== $user->email) {
             return ApiResponse::error('Anda tidak berhak melihat booking ini.', 403);
+        }
+
+        if ($booking->status === Booking::STATUS_AWAITING_PAYMENT) {
+            $this->payments->expireOverdue(userEmail: $booking->user_email);
+            $booking->refresh();
         }
 
         return ApiResponse::success($booking);
@@ -64,6 +73,6 @@ class BookingController extends Controller
         $booking = Booking::findOrFail($bookingCode);
         $booking = $this->bookings->cancel($request->user(), $booking);
 
-        return ApiResponse::success($booking->load('motorcycle'), 'Booking berhasil dibatalkan.');
+        return ApiResponse::success($booking->load(['motorcycle', 'payment']), 'Booking berhasil dibatalkan.');
     }
 }

@@ -6,12 +6,16 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\MotorcycleController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\TermsController;
 use Illuminate\Support\Facades\Route;
 
 // Publik
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+
+// Webhook Midtrans: tanpa login, diverifikasi lewat signature_key.
+Route::post('/payments/midtrans/notification', [PaymentController::class, 'notification']);
 
 // Harus login (customer & admin)
 // Primary key: motorcycles = plate_number, bookings = booking_code.
@@ -29,6 +33,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/bookings', [BookingController::class, 'store']);
         Route::get('/bookings/my', [BookingController::class, 'my']);
         Route::patch('/bookings/{bookingCode}/cancel', [BookingController::class, 'cancel']);
+        Route::post('/bookings/{bookingCode}/pay', [PaymentController::class, 'pay']);
+        Route::post('/bookings/{bookingCode}/payment/check', [PaymentController::class, 'check']);
     });
 
     // Detail booking: customer (milik sendiri) atau admin

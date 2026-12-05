@@ -14,6 +14,14 @@ return [
     |
     */
 
+    // Payment gateway. Alamat sengaja tetap Sandbox (uang tidak benar-benar berpindah).
+    'midtrans' => [
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'snap_url' => 'https://app.sandbox.midtrans.com/snap/v1',
+        'api_url' => 'https://api.sandbox.midtrans.com/v2',
+        'payment_window_minutes' => env('MIDTRANS_PAYMENT_WINDOW_MINUTES', 60),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

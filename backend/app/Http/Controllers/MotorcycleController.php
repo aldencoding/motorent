@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Http\Responses\ApiResponse;
 use App\Models\Motorcycle;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class MotorcycleController extends Controller
 {
     // Customer hanya melihat is_active=true. Admin melihat semuanya.
-    // Jika start_date & end_date dikirim, tiap motor diberi is_booked (bentrok booking approved).
+    // Jika start_date & end_date dikirim, tiap motor diberi is_booked (disetujui atau menunggu pembayaran).
     public function index(Request $request)
     {
         $dates = $request->validate([
@@ -21,7 +22,8 @@ class MotorcycleController extends Controller
         $query = Motorcycle::query()->orderBy('name');
 
         if ($dates) {
-            $query->withExists(['bookings as is_booked' => fn ($q) => $q->approvedOverlapping(
+            app(PaymentService::class)->expireOverdue();
+            $query->withExists(['bookings as is_booked' => fn ($q) => $q->blockingOverlapping(
                 $dates['start_date'], $dates['end_date'],
             )]);
         }

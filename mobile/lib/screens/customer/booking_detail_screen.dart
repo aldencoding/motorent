@@ -8,6 +8,7 @@ import '../../providers/booking_provider.dart';
 import '../../services/booking_service.dart';
 import '../../widgets/booking_widgets.dart';
 import '../../widgets/common_widgets.dart';
+import 'payment_screen.dart';
 
 class BookingDetailScreen extends StatefulWidget {
   const BookingDetailScreen({super.key, required this.bookingCode});
@@ -67,9 +68,34 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                     DetailRow('Durasi', '${b.duration} hari'),
                     DetailRow('Total', formatRupiah(b.totalPrice), emphasized: true),
                   ]),
+                  if (b.payment != null) ...[
+                    const SizedBox(height: 12),
+                    SectionCard(title: 'Pembayaran', children: [
+                      Text(b.payment!.summary),
+                      if (b.needsRefund)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6),
+                          child: Text('Hubungi admin untuk pengembalian dana.',
+                              style: TextStyle(color: Colors.red)),
+                        ),
+                    ]),
+                  ],
                   if (b.termsSummary != null) ...[
                     const SizedBox(height: 12),
                     SectionCard(title: 'Syarat & Ketentuan', children: [Text(b.termsSummary!)]),
+                  ],
+                  if (b.canPay) ...[
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => PaymentScreen(booking: b)),
+                        );
+                        if (mounted) _load();
+                      },
+                      child: const Text('Bayar Sekarang'),
+                    ),
                   ],
                   if (b.canCancel) ...[
                     const SizedBox(height: 16),

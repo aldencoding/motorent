@@ -40,7 +40,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           children: [
             _StatCard('Total Motor', s.totalMotorcycles, Icons.two_wheeler, AppColors.primary),
             _StatCard('Motor Tersedia', s.availableMotorcycles, Icons.check_circle_outline, Colors.green),
-            _StatCard('Booking Pending', s.pendingBookings, Icons.hourglass_empty, AppColors.accent),
+            _StatCard('Menunggu Bayar', s.unpaidBookings, Icons.hourglass_empty, AppColors.accent),
+            // Hanya ada jika masih ada booking lama yang menunggu keputusan admin.
+            if (s.pendingBookings > 0)
+              _StatCard('Perlu Persetujuan', s.pendingBookings, Icons.pending_actions, Colors.red),
             _StatCard('Booking Aktif', s.activeBookings, Icons.directions_bike, Colors.blue),
           ],
         ),

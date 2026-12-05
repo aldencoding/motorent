@@ -5,8 +5,8 @@ import '../core/theme.dart';
 import '../models/booking.dart';
 import 'common_widgets.dart';
 
-/// Langkah pemesanan. Tahap pembayaran tinggal ditambahkan sebelum "E-Tiket".
-const bookingSteps = ['Pilih Motor', 'Ringkasan', 'E-Tiket'];
+/// Langkah pemesanan.
+const bookingSteps = ['Pilih Motor', 'Ringkasan', 'Bayar', 'E-Tiket'];
 
 class StepIndicator extends StatelessWidget {
   const StepIndicator({super.key, required this.current, this.steps = bookingSteps});

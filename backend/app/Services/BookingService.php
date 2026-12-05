@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * Semua aturan bisnis booking ada di sini.
@@ -15,9 +16,20 @@ use Illuminate\Support\Str;
  */
 class BookingService
 {
+    public function __construct(private PaymentService $payments, private MidtransClient $midtrans)
+    {
+    }
+
     /** $termsVersion = versi S&K yang disetujui penyewa (sudah divalidasi controller). */
     public function create(User $user, string $plateNumber, string $startDate, string $endDate, string $termsVersion): Booking
     {
+        // Tanpa Server Key booking tidak bisa dibayar, jadi jangan sampai tanggalnya terkunci.
+        if (! $this->midtrans->isConfigured()) {
+            abort(503, 'Pembayaran belum dikonfigurasi di server.');
+        }
+        // Lepaskan dulu tanggal yang dikunci booking lewat batas bayar (memanggil Midtrans, di luar transaksi).
+        $this->payments->expireOverdue(plateNumber: $plateNumber);
+
         return DB::transaction(function () use ($user, $plateNumber, $startDate, $endDate, $termsVersion) {
             // Kunci baris motor agar dua request bersamaan tidak membuat booking bentrok.
             $motorcycle = Motorcycle::where('is_active', true)->lockForUpdate()->find($plateNumber);
@@ -28,7 +40,7 @@ class BookingService
             if ($motorcycle->status !== Motorcycle::STATUS_AVAILABLE) {
                 abort(422, 'Motor sedang tidak tersedia untuk disewa.');
             }
-            if ($this->hasApprovedConflict($motorcycle->plate_number, $startDate, $endDate)) {
+            if ($this->hasDateConflict($motorcycle->plate_number, $startDate, $endDate)) {
                 abort(409, 'Motor sudah dibooking pada tanggal tersebut.');
             }
 
@@ -45,7 +57,8 @@ class BookingService
                 'duration' => $duration,
                 'price_per_day' => $pricePerDay,
                 'total_price' => bcmul((string) $pricePerDay, (string) $duration, 2),
-                'status' => Booking::STATUS_PENDING,
+                'status' => Booking::STATUS_AWAITING_PAYMENT,
+                'payment_expires_at' => now()->addMinutes((int) config('services.midtrans.payment_window_minutes')),
                 'terms_accepted_at' => now(), // waktu server, bukan dari client
                 'terms_version' => $termsVersion,
             ]);
@@ -59,8 +72,20 @@ class BookingService
             abort(403, 'Anda tidak berhak membatalkan booking ini.');
         }
 
-        return $this->changeStatus($booking, [Booking::STATUS_PENDING], Booking::STATUS_CANCELLED,
-            'Hanya booking berstatus pending yang dapat dibatalkan.');
+        if ($booking->status === Booking::STATUS_AWAITING_PAYMENT) {
+            try {
+                $this->payments->sync($booking); // jangan batalkan yang ternyata sudah dibayar
+            } catch (RuntimeException $e) {
+                // Tidak bisa dicek: tetap batalkan. Pembayaran yang menyusul akan ditandai perlu refund.
+            }
+        }
+
+        $booking = $this->changeStatus($booking,
+            [Booking::STATUS_PENDING, Booking::STATUS_AWAITING_PAYMENT], Booking::STATUS_CANCELLED,
+            'Hanya booking yang belum dibayar yang dapat dibatalkan.');
+        $this->payments->close($booking);
+
+        return $booking;
     }
 
     public function approve(Booking $booking): Booking
@@ -72,7 +97,7 @@ class BookingService
             if ($booking->status !== Booking::STATUS_PENDING) {
                 abort(422, 'Hanya booking pending yang dapat di-approve.');
             }
-            if ($this->hasApprovedConflict($booking->plate_number, $booking->start_date->toDateString(),
+            if ($this->hasDateConflict($booking->plate_number, $booking->start_date->toDateString(),
                 $booking->end_date->toDateString(), $booking->booking_code)) {
                 abort(409, 'Tidak dapat approve: bentrok dengan booking approved lain.');
             }
@@ -110,11 +135,11 @@ class BookingService
         });
     }
 
-    // Aturan bentrok tanggal ada di Booking::scopeApprovedOverlapping.
-    private function hasApprovedConflict(string $plateNumber, string $startDate, string $endDate, ?string $exceptBookingCode = null): bool
+    // Aturan bentrok tanggal ada di Booking::scopeBlockingOverlapping.
+    private function hasDateConflict(string $plateNumber, string $startDate, string $endDate, ?string $exceptBookingCode = null): bool
     {
         return Booking::where('plate_number', $plateNumber)
-            ->approvedOverlapping($startDate, $endDate)
+            ->blockingOverlapping($startDate, $endDate)
             ->when($exceptBookingCode, fn ($q) => $q->where('booking_code', '!=', $exceptBookingCode))
             ->exists();
     }
