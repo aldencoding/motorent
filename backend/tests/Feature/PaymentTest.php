@@ -55,7 +55,10 @@ class PaymentTest extends TestCase
 
     private function makeUser(string $email): User
     {
-        return User::create(['name' => 'Penyewa', 'email' => $email, 'password' => 'password123'])->fresh();
+        $user = User::create(['name' => 'Penyewa', 'email' => $email, 'password' => 'password123']);
+        $user->forceFill(['verification_status' => 'verified'])->save();
+
+        return $user->fresh();
     }
 
     private function book(?User $user = null): \Illuminate\Testing\TestResponse

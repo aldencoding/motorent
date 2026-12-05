@@ -23,6 +23,9 @@ class BookingService
     /** $termsVersion = versi S&K yang disetujui penyewa (sudah divalidasi controller). */
     public function create(User $user, string $plateNumber, string $startDate, string $endDate, string $termsVersion): Booking
     {
+        if (! $user->isVerified()) {
+            abort(403, 'Akun belum terverifikasi. Lengkapi dokumen dan tunggu persetujuan admin.');
+        }
         // Tanpa Server Key booking tidak bisa dibayar, jadi jangan sampai tanggalnya terkunci.
         if (! $this->midtrans->isConfigured()) {
             abort(503, 'Pembayaran belum dikonfigurasi di server.');

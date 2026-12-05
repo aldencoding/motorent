@@ -22,6 +22,7 @@ class AuthController extends Controller
         // Register publik selalu menjadi customer.
         $user = User::create($data);
         $user->role = User::ROLE_CUSTOMER;
+        $user->verification_status = User::VERIFICATION_INCOMPLETE; // wajib unggah dokumen
         $user->save();
 
         return ApiResponse::success([

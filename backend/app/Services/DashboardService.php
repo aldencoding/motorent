@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Booking;
 use App\Models\Motorcycle;
 use App\Models\Payment;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -43,6 +44,8 @@ class DashboardService
                 'overdue_returns' => $this->approved()->whereDate('end_date', '<', $today)->count(),
                 'pickups_today' => $this->approved()->whereDate('start_date', $today)->count(),
                 'returns_today' => $this->approved()->whereDate('end_date', $today)->count(),
+                'pending_verifications' => User::where('role', User::ROLE_CUSTOMER)
+                    ->where('verification_status', User::VERIFICATION_PENDING)->count(),
                 'needs_refund' => Payment::where('status', Payment::STATUS_PAID)
                     ->whereHas('booking', fn ($q) => $q->whereIn('status', self::INACTIVE_BOOKING))->count(),
             ],

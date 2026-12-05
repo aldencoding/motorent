@@ -8,15 +8,20 @@ import '../../widgets/common_widgets.dart';
 
 /// Hal yang perlu dikerjakan admin. Hanya yang jumlahnya lebih dari nol yang tampil.
 class ActionSection extends StatelessWidget {
-  const ActionSection({super.key, required this.stats, required this.onOpenBookings});
+  const ActionSection(
+      {super.key, required this.stats, required this.onOpenBookings, required this.onOpenCustomers});
   final DashboardStats stats;
   final VoidCallback onOpenBookings;
+  final VoidCallback onOpenCustomers;
+
+  static const _verification = 'Menunggu verifikasi';
 
   @override
   Widget build(BuildContext context) {
     final a = stats.action;
     final items = [
       (a.overdueReturns, 'Terlambat kembali', 'Tandai selesai setelah motor diterima', Icons.warning_amber, Colors.red),
+      (a.pendingVerifications, _verification, 'Periksa dokumen penyewa', Icons.badge_outlined, Colors.indigo),
       (a.needsRefund, 'Perlu refund', 'Dibayar untuk pesanan tidak aktif', Icons.currency_exchange, Colors.red),
       (stats.pendingBookings, 'Perlu persetujuan', 'Booking lama menunggu keputusan', Icons.pending_actions, Colors.deepOrange),
       (a.pickupsToday, 'Diambil hari ini', 'Siapkan motor', Icons.logout, Colors.blue),
@@ -35,7 +40,7 @@ class ActionSection extends StatelessWidget {
         ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          onTap: onOpenBookings,
+          onTap: title == _verification ? onOpenCustomers : onOpenBookings,
           leading: CircleAvatar(
             backgroundColor: color.withValues(alpha: 0.12),
             child: Icon(icon, color: color, size: 20),

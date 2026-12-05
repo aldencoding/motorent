@@ -38,6 +38,14 @@ return [
             'report' => false,
         ],
 
+        // Dokumen identitas penyewa (terenkripsi). Tidak punya URL publik.
+        'documents' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/documents'),
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

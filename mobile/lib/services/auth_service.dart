@@ -29,4 +29,8 @@ class AuthService {
   }
 
   Future<void> logout() => _api.post('/auth/logout');
+
+  /// Data akun terbaru (misal status verifikasi yang diubah admin).
+  Future<Map<String, dynamic>> me() async =>
+      Map<String, dynamic>.from(await _api.get('/auth/me'));
 }

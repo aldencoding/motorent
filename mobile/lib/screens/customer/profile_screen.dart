@@ -5,6 +5,8 @@ import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/gradient_header.dart';
+import '../../widgets/verification_widgets.dart';
+import 'verification_screen.dart';
 
 /// Dipakai customer; admin juga memakainya di tab Akun/Logout.
 class ProfileScreen extends StatelessWidget {
@@ -35,6 +37,16 @@ class ProfileScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(16),
           child: Column(children: [
+            if (!user.isAdmin) ...[
+              VerificationBanner(
+                user: user,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const VerificationScreen()),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Card(
               child: Column(children: [
                 _info(Icons.email_outlined, 'Email', user.email),

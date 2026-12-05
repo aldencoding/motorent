@@ -6,6 +6,12 @@ class User {
   final String role;
   final int? bookingsCount;
 
+  /// incomplete | unverified | pending | verified | rejected (hanya relevan untuk customer)
+  final String verificationStatus;
+
+  /// Alasan penolakan dari admin.
+  final String? verificationNote;
+
   User({
     required this.name,
     required this.email,
@@ -13,9 +19,19 @@ class User {
     this.address,
     required this.role,
     this.bookingsCount,
+    this.verificationStatus = 'unverified',
+    this.verificationNote,
   });
 
   bool get isAdmin => role == 'admin';
+
+  bool get isVerified => verificationStatus == 'verified';
+
+  /// Pendaftar baru harus mengirim dokumen sebelum masuk aplikasi.
+  bool get mustCompleteDocuments => !isAdmin && verificationStatus == 'incomplete';
+
+  /// Dokumen hanya boleh diunggah/diganti selama belum diperiksa atau disetujui.
+  bool get canEditDocuments => verificationStatus != 'pending' && !isVerified;
 
   factory User.fromJson(Map<String, dynamic> json) => User(
         name: json['name'],
@@ -24,6 +40,8 @@ class User {
         address: json['address'],
         role: json['role'] ?? 'customer',
         bookingsCount: json['bookings_count'],
+        verificationStatus: json['verification_status'] ?? 'unverified',
+        verificationNote: json['verification_note'],
       );
 
   Map<String, dynamic> toJson() => {
@@ -32,5 +50,7 @@ class User {
         'phone': phone,
         'address': address,
         'role': role,
+        'verification_status': verificationStatus,
+        'verification_note': verificationNote,
       };
 }

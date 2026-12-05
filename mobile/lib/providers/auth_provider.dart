@@ -28,6 +28,27 @@ class AuthProvider extends ChangeNotifier {
     }
     isInitialized = true;
     notifyListeners();
+    if (user != null && !user!.isAdmin) await refresh();
+  }
+
+  /// Ambil data akun terbaru dari server. Gagal (misal offline) berarti data lama dipakai.
+  Future<void> refresh() async {
+    final current = user;
+    if (current == null) return;
+    try {
+      final latest = User.fromJson(await _service.me());
+      if (user?.email == latest.email) await updateUser(latest);
+    } on ApiException {
+      return;
+    }
+  }
+
+  Future<void> updateUser(User latest) async {
+    if (user == null) return; // sudah logout
+    user = latest;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(AppConstants.userKey, jsonEncode(latest.toJson()));
+    notifyListeners();
   }
 
   /// Return null jika sukses, atau pesan error.

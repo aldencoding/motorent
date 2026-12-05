@@ -1,8 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/admin_provider.dart';
 import '../../widgets/common_widgets.dart';
+import 'customer_verification_screen.dart';
 
 class AdminCustomersScreen extends StatefulWidget {
   const AdminCustomersScreen({super.key});
@@ -22,6 +23,12 @@ class _AdminCustomersScreenState extends State<AdminCustomersScreen> {
   Widget build(BuildContext context) {
     final admin = context.watch<AdminProvider>();
 
+    // Yang menunggu diperiksa ditaruh paling atas.
+    final customers = [
+      ...admin.customers.where((c) => c.verificationStatus == 'pending'),
+      ...admin.customers.where((c) => c.verificationStatus != 'pending'),
+    ];
+
     Widget body;
     if (admin.isLoading && admin.customers.isEmpty) {
       body = const LoadingView();
@@ -34,17 +41,28 @@ class _AdminCustomersScreenState extends State<AdminCustomersScreen> {
         onRefresh: admin.loadCustomers,
         child: ListView.separated(
           padding: const EdgeInsets.all(16),
-          itemCount: admin.customers.length,
+          itemCount: customers.length,
           separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (_, i) {
-            final c = admin.customers[i];
+            final c = customers[i];
             return Card(
               child: ListTile(
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => CustomerVerificationScreen(email: c.email)),
+                  );
+                  admin.loadCustomers();
+                },
                 leading: const CircleAvatar(child: Icon(Icons.person)),
                 title: Text(c.name),
-                subtitle: Text('${c.email}\n${c.phone ?? '-'}'),
-                isThreeLine: true,
-                trailing: Text('${c.bookingsCount ?? 0} booking'),
+                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(c.email, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('${c.phone ?? '-'} • ${c.bookingsCount ?? 0} booking'),
+                  const SizedBox(height: 4),
+                  StatusChip(c.verificationStatus),
+                ]),
+                trailing: const Icon(Icons.chevron_right),
               ),
             );
           },

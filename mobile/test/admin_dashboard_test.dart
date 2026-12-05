@@ -62,7 +62,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(ChangeNotifierProvider(
       create: (_) => AdminProvider(FakeAdminService(json)),
-      child: MaterialApp(home: AdminDashboardScreen(onOpenBookings: onOpenBookings)),
+      child: MaterialApp(
+          home: AdminDashboardScreen(onOpenBookings: onOpenBookings, onOpenCustomers: () {})),
     ));
     await tester.pumpAndSettle();
   }

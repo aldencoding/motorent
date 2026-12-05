@@ -34,6 +34,7 @@ class MotoRentApiTest extends TestCase
     {
         $user = User::create(['name' => ucfirst($role), 'email' => $email, 'password' => 'password123']);
         $user->role = $role;
+        $user->verification_status = 'verified';
         $user->save();
 
         return $user;
@@ -70,7 +71,8 @@ class MotoRentApiTest extends TestCase
         $this->postJson('/api/auth/register', [
             'name' => 'Budi', 'email' => 'budi@test.com', 'password' => 'password123',
             'password_confirmation' => 'password123', 'role' => 'admin',
-        ])->assertCreated()->assertJsonPath('success', true)->assertJsonPath('data.user.role', 'customer');
+        ])->assertCreated()->assertJsonPath('success', true)->assertJsonPath('data.user.role', 'customer')
+            ->assertJsonPath('data.user.verification_status', 'incomplete');
 
         $this->postJson('/api/auth/login', ['email' => 'budi@test.com', 'password' => 'password123'])
             ->assertOk()->assertJsonStructure(['data' => ['token']]);

@@ -54,6 +54,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         child: Form(
           key: _formKey,
           child: Column(children: [
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Langkah 1 dari 2: data akun. Selanjutnya unggah KTP, selfie dengan KTP, dan KK.'),
+            ),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _name,
               decoration: const InputDecoration(labelText: 'Nama lengkap'),
@@ -89,7 +94,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               onPressed: loading ? null : _submit,
               child: loading
                   ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Daftar'),
+                  : const Text('Daftar & Lanjutkan'),
             ),
           ]),
         ),

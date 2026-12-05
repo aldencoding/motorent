@@ -21,17 +21,35 @@ class User extends Authenticatable
     public const ROLE_CUSTOMER = 'customer';
     public const ROLE_ADMIN = 'admin';
 
-    // 'role' sengaja tidak masuk Fillable agar user tidak bisa mengisi role sendiri.
+    public const VERIFICATION_INCOMPLETE = 'incomplete'; // pendaftar baru, wajib unggah dokumen
+    public const VERIFICATION_UNVERIFIED = 'unverified'; // akun lama, diminta saat mau memesan
+    public const VERIFICATION_PENDING = 'pending';
+    public const VERIFICATION_VERIFIED = 'verified';
+    public const VERIFICATION_REJECTED = 'rejected';
+
+    // 'role' dan status verifikasi sengaja tidak masuk Fillable agar user tidak bisa mengisinya sendiri.
     protected function casts(): array
     {
         return [
             'password' => 'hashed', // password otomatis di-hash
+            'documents_consent_at' => 'datetime',
+            'verified_at' => 'datetime',
         ];
     }
 
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isVerified(): bool
+    {
+        return $this->verification_status === self::VERIFICATION_VERIFIED;
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(UserDocument::class, 'user_email', 'email');
     }
 
     public function bookings(): HasMany

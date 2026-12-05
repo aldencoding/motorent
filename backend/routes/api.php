@@ -3,8 +3,10 @@
 use App\Http\Controllers\Admin\AdminBookingController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\VerificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\MotorcycleController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\TermsController;
@@ -30,6 +32,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Customer
     Route::middleware('role:customer')->group(function () {
+        Route::get('/documents', [DocumentController::class, 'index']);
+        Route::post('/documents', [DocumentController::class, 'store'])->middleware('throttle:30,1');
+        Route::post('/documents/submit', [DocumentController::class, 'submit']);
+        Route::get('/documents/{type}', [DocumentController::class, 'show']);
+
         Route::post('/bookings', [BookingController::class, 'store']);
         Route::get('/bookings/my', [BookingController::class, 'my']);
         Route::patch('/bookings/{bookingCode}/cancel', [BookingController::class, 'cancel']);
@@ -53,6 +60,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::patch('/bookings/{bookingCode}/reject', [AdminBookingController::class, 'reject']);
             Route::patch('/bookings/{bookingCode}/complete', [AdminBookingController::class, 'complete']);
             Route::get('/customers', [CustomerController::class, 'index']);
+            Route::get('/customers/{email}/documents', [VerificationController::class, 'show']);
+            Route::get('/customers/{email}/documents/{type}', [VerificationController::class, 'file']);
+            Route::patch('/customers/{email}/verify', [VerificationController::class, 'approve']);
+            Route::patch('/customers/{email}/reject', [VerificationController::class, 'reject']);
         });
     });
 });

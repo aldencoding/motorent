@@ -14,6 +14,7 @@ import '../../widgets/motorcycle_image.dart';
 import '../../widgets/period_selector.dart';
 import '../../widgets/terms_sheet.dart';
 import 'payment_screen.dart';
+import 'verification_screen.dart';
 
 /// Pemeriksaan terakhir sebelum pesanan dikirim ke backend.
 class BookingSummaryScreen extends StatefulWidget {
@@ -28,7 +29,25 @@ class BookingSummaryScreen extends StatefulWidget {
 class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
   bool _submitting = false;
 
+  /// Status dicek ulang ke server karena admin bisa mengubahnya kapan saja.
+  Future<bool> _ensureVerified() async {
+    final auth = context.read<AuthProvider>();
+    setState(() => _submitting = true);
+    await auth.refresh();
+    if (!mounted) return false;
+    setState(() => _submitting = false);
+    if (auth.user?.isVerified ?? false) return true;
+
+    final open = await confirmDialog(context, 'Akun belum terverifikasi',
+        'Motor baru bisa disewa setelah dokumen identitas Anda disetujui admin. Lihat status verifikasi?');
+    if (open && mounted) {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => const VerificationScreen()));
+    }
+    return false;
+  }
+
   Future<void> _submit() async {
+    if (!await _ensureVerified() || !mounted) return;
     // Pesanan hanya dibuat setelah S&K disetujui.
     final termsVersion = await showTermsSheet(context);
     if (termsVersion == null || !mounted) return;

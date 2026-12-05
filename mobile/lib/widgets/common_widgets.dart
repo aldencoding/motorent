@@ -91,6 +91,9 @@ class StatusChip extends StatelessWidget {
   final String status;
 
   static const _styles = {
+    'verified': ('Terverifikasi', Colors.green),
+    'unverified': ('Belum lengkap', Colors.grey),
+    'incomplete': ('Belum lengkap', Colors.grey),
     'awaiting_payment': ('Belum dibayar', Colors.orange),
     'expired': ('Kedaluwarsa', Colors.grey),
     'pending': ('Menunggu', Colors.orange),

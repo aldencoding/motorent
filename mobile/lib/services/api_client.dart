@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,6 +54,28 @@ class ApiClient {
       request('PUT', path, body: body);
   Future<dynamic> patch(String path) => request('PATCH', path);
   Future<dynamic> delete(String path) => request('DELETE', path);
+
+  /// Unggah file (multipart). Return field `data` seperti request biasa.
+  Future<dynamic> postForm(String path, FormData form) async {
+    try {
+      // Unggahan di jaringan lambat butuh waktu lebih lama dari permintaan biasa.
+      final res = await _dio.post(path,
+          data: form, options: Options(sendTimeout: const Duration(seconds: 60), receiveTimeout: const Duration(seconds: 60)));
+      return res.data['data'];
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  /// Mengunduh file mentah (misal foto dokumen) dengan token login.
+  Future<Uint8List> getBytes(String path) async {
+    try {
+      final res = await _dio.get<List<int>>(path, options: Options(responseType: ResponseType.bytes));
+      return Uint8List.fromList(res.data!);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
 
   ApiException _toApiException(DioException e) {
     final data = e.response?.data;

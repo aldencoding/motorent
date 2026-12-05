@@ -88,7 +88,7 @@ class AdminDashboardTest extends TestCase
 
         $this->assertSame('2026-12-06', $data['today']);
         $this->assertSame(
-            ['overdue_returns' => 1, 'pickups_today' => 1, 'returns_today' => 0, 'needs_refund' => 1],
+            ['overdue_returns' => 1, 'pickups_today' => 1, 'returns_today' => 0, 'pending_verifications' => 0, 'needs_refund' => 1],
             $data['action'],
         );
         $this->assertSame(

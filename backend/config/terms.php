@@ -6,12 +6,16 @@
  * dan penyewa wajib menyetujui versi terbaru.
  */
 return [
-    'version' => '1.1',
+    'version' => '1.2',
 
     'sections' => [
         [
             'title' => 'Persyaratan penyewa',
             'body' => 'Penyewa berusia minimal 17 tahun, memiliki KTP dan SIM C yang masih berlaku, serta menunjukkannya saat mengambil motor.',
+        ],
+        [
+            'title' => 'Dokumen identitas',
+            'body' => 'Akun harus terverifikasi sebelum menyewa. Foto KTP, selfie dengan KTP, Kartu Keluarga, dan NPWP (opsional) hanya digunakan untuk verifikasi dan jaminan sewa, serta hanya dapat dilihat pemilik akun dan admin.',
         ],
         [
             'title' => 'Pemesanan dan pembayaran',

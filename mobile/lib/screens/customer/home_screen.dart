@@ -9,7 +9,9 @@ import '../../providers/motorcycle_provider.dart';
 import '../../widgets/category_chips.dart';
 import '../../widgets/gradient_header.dart';
 import '../../widgets/period_selector.dart';
+import '../../widgets/verification_widgets.dart';
 import 'search_results_screen.dart';
+import 'verification_screen.dart';
 
 /// Beranda: pilih tanggal dulu, baru cari motor.
 class HomeScreen extends StatefulWidget {
@@ -43,7 +45,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final name = context.watch<AuthProvider>().user?.name ?? '';
+    final user = context.watch<AuthProvider>().user;
+    final name = user?.name ?? '';
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -102,6 +105,17 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ]),
+          if (user != null && !user.isVerified)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: VerificationBanner(
+                user: user,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const VerificationScreen()),
+                ),
+              ),
+            ),
           const Padding(
             padding: EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -53,11 +53,13 @@ class ActionCounts {
       : overdueReturns = json['overdue_returns'],
         pickupsToday = json['pickups_today'],
         returnsToday = json['returns_today'],
-        needsRefund = json['needs_refund'];
+        needsRefund = json['needs_refund'],
+        pendingVerifications = json['pending_verifications'] ?? 0;
   final int overdueReturns;
   final int pickupsToday;
   final int returnsToday;
   final int needsRefund;
+  final int pendingVerifications;
 }
 
 class Revenue {

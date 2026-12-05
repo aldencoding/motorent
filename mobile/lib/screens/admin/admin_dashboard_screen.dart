@@ -7,10 +7,14 @@ import '../../widgets/common_widgets.dart';
 import 'dashboard_sections.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
-  const AdminDashboardScreen({super.key, required this.onOpenBookings});
+  const AdminDashboardScreen(
+      {super.key, required this.onOpenBookings, required this.onOpenCustomers});
 
   /// Pindah ke tab Booking.
   final VoidCallback onOpenBookings;
+
+  /// Pindah ke tab Customer.
+  final VoidCallback onOpenCustomers;
 
   @override
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
@@ -37,7 +41,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       final sections = <Widget>[
         Text('Ringkasan ${formatDayDate(s.today)}',
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-        ActionSection(stats: s, onOpenBookings: widget.onOpenBookings),
+        ActionSection(
+            stats: s,
+            onOpenBookings: widget.onOpenBookings,
+            onOpenCustomers: widget.onOpenCustomers),
         RevenueSection(revenue: s.revenue),
         FleetSection(stats: s),
         CategorySection(categories: s.categories),

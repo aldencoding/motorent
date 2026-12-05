@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/theme.dart';
@@ -9,10 +9,12 @@ import 'providers/motorcycle_provider.dart';
 import 'screens/admin/admin_shell.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/customer/customer_shell.dart';
+import 'screens/customer/verification_screen.dart';
 import 'services/admin_service.dart';
 import 'services/api_client.dart';
 import 'services/auth_service.dart';
 import 'services/booking_service.dart';
+import 'services/document_service.dart';
 import 'services/motorcycle_service.dart';
 import 'services/terms_service.dart';
 
@@ -34,6 +36,7 @@ class MotoRentApp extends StatelessWidget {
         ProxyProvider<ApiClient, BookingService>(update: (_, api, _) => BookingService(api)),
         ProxyProvider<ApiClient, AdminService>(update: (_, api, _) => AdminService(api)),
         ProxyProvider<ApiClient, TermsService>(update: (_, api, _) => TermsService(api)),
+        ProxyProvider<ApiClient, DocumentService>(update: (_, api, _) => DocumentService(api)),
         // State management
         ChangeNotifierProvider(create: (c) => AuthProvider(c.read<AuthService>())..init()),
         ChangeNotifierProvider(create: (c) => MotorcycleProvider(c.read<MotorcycleService>())),
@@ -62,7 +65,10 @@ class AuthGate extends StatelessWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (!auth.isLoggedIn) return const LoginScreen();
-    return auth.user!.isAdmin ? const AdminShell() : const CustomerShell();
+    if (auth.user!.isAdmin) return const AdminShell();
+    // Pendaftar baru menyelesaikan langkah dokumen dulu.
+    if (auth.user!.mustCompleteDocuments) return const VerificationScreen(signup: true);
+    return const CustomerShell();
   }
 }
 
