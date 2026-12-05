@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Motorcycle;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -49,9 +50,11 @@ class MotoRentApiTest extends TestCase
 
     private function dates(int $startPlus, int $endPlus): array
     {
+        $today = now(config('app.business_timezone'));
+
         return [
-            'start_date' => now()->addDays($startPlus)->toDateString(),
-            'end_date' => now()->addDays($endPlus)->toDateString(),
+            'start_date' => $today->copy()->addDays($startPlus)->toDateString(),
+            'end_date' => $today->copy()->addDays($endPlus)->toDateString(),
         ];
     }
 
@@ -134,6 +137,21 @@ class MotoRentApiTest extends TestCase
             ->assertStatus(422)->assertJsonStructure(['errors' => ['end_date']]);
         $this->postJson('/api/bookings', $this->bookingData(0, 0, ['plate_number' => $motor->plate_number]))
             ->assertCreated()->assertJsonPath('data.duration', 1);
+    }
+
+    public function test_booking_today_follows_business_timezone(): void
+    {
+        // 5 Des 18:00 UTC = 6 Des 01:00 WIB.
+        $this->travelTo(Carbon::parse('2026-12-05 18:00:00', 'UTC'));
+        $motor = $this->makeMotor();
+        $this->actingAs($this->makeUser('customer', 'c@test.com'), 'sanctum');
+        $book = fn (string $date) => $this->postJson('/api/bookings', $this->bookingData(0, 0, [
+            'plate_number' => $motor->plate_number, 'start_date' => $date, 'end_date' => $date,
+        ]));
+
+        // 5 Des masih "hari ini" menurut UTC, tetapi sudah kemarin di WIB.
+        $book('2026-12-05')->assertStatus(422)->assertJsonStructure(['errors' => ['start_date']]);
+        $book('2026-12-06')->assertCreated();
     }
 
     public function test_approved_bookings_cannot_overlap(): void

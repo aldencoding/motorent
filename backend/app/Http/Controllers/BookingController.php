@@ -18,13 +18,17 @@ class BookingController extends Controller
     // Hanya menerima plat nomor, tanggal & persetujuan S&K. Durasi/harga/status diabaikan walau dikirim client.
     public function store(Request $request)
     {
+        // "Hari ini" mengikuti zona waktu usaha (WIB), bukan UTC.
+        $today = now(config('app.business_timezone'))->toDateString();
+
         $data = $request->validate([
             'plate_number' => 'required|string|max:20',
-            'start_date' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'start_date' => 'required|date_format:Y-m-d|after_or_equal:'.$today,
             'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
             'terms_accepted' => 'accepted',
             'terms_version' => ['required', 'string', Rule::in([config('terms.version')])],
         ], [
+            'start_date.after_or_equal' => 'Tanggal mulai tidak boleh sebelum hari ini.',
             'terms_accepted.accepted' => 'Anda harus menyetujui Syarat & Ketentuan.',
             'terms_version.required' => 'Anda harus menyetujui Syarat & Ketentuan.',
             'terms_version.in' => 'Syarat & Ketentuan sudah diperbarui. Baca dan setujui lagi.',
