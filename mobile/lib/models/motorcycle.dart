@@ -1,3 +1,5 @@
+import 'motorcycle_category.dart';
+
 class Motorcycle {
   final String name;
   final String brand;
@@ -22,7 +24,10 @@ class Motorcycle {
     required this.status,
     required this.isActive,
     this.isBooked = false,
+    this.category = MotorcycleCategory.matic,
   });
+
+  final MotorcycleCategory category;
 
   /// Sudah ada booking approved pada tanggal yang dicari (hanya terisi saat mencari per tanggal).
   final bool isBooked;
@@ -50,5 +55,6 @@ class Motorcycle {
         status: json['status'],
         isActive: json['is_active'] == true || json['is_active'] == 1,
         isBooked: json['is_booked'] == true || json['is_booked'] == 1,
+        category: MotorcycleCategory.fromApi(json['category']),
       );
 }

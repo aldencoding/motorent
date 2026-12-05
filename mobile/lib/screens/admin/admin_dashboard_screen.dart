@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme.dart';
+import '../../core/formatters.dart';
 import '../../providers/admin_provider.dart';
 import '../../widgets/common_widgets.dart';
+import 'dashboard_sections.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
-  const AdminDashboardScreen({super.key});
+  const AdminDashboardScreen({super.key, required this.onOpenBookings});
+
+  /// Pindah ke tab Booking.
+  final VoidCallback onOpenBookings;
 
   @override
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
@@ -30,28 +34,35 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     } else if (s == null) {
       body = const LoadingView();
     } else {
+      final sections = <Widget>[
+        Text('Ringkasan ${formatDayDate(s.today)}',
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+        ActionSection(stats: s, onOpenBookings: widget.onOpenBookings),
+        RevenueSection(revenue: s.revenue),
+        FleetSection(stats: s),
+        CategorySection(categories: s.categories),
+        TopMotorcycleSection(motorcycles: s.topMotorcycles),
+        RecentBookingSection(stats: s, onOpenBookings: widget.onOpenBookings),
+      ];
       body = RefreshIndicator(
         onRefresh: admin.loadDashboard,
-        child: GridView.count(
+        child: ListView.separated(
           padding: const EdgeInsets.all(16),
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          children: [
-            _StatCard('Total Motor', s.totalMotorcycles, Icons.two_wheeler, AppColors.primary),
-            _StatCard('Motor Tersedia', s.availableMotorcycles, Icons.check_circle_outline, Colors.green),
-            _StatCard('Menunggu Bayar', s.unpaidBookings, Icons.hourglass_empty, AppColors.accent),
-            // Hanya ada jika masih ada booking lama yang menunggu keputusan admin.
-            if (s.pendingBookings > 0)
-              _StatCard('Perlu Persetujuan', s.pendingBookings, Icons.pending_actions, Colors.red),
-            _StatCard('Booking Aktif', s.activeBookings, Icons.directions_bike, Colors.blue),
-          ],
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: sections.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (_, i) => sections[i],
         ),
       );
     }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Dashboard Admin'), actions: [
+        IconButton(
+          tooltip: 'Muat ulang',
+          icon: const Icon(Icons.refresh),
+          onPressed: admin.loadDashboard,
+        ),
         IconButton(
           tooltip: 'Logout',
           icon: const Icon(Icons.logout),
@@ -65,22 +76,4 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       body: body,
     );
   }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard(this.label, this.value, this.icon, this.color);
-  final String label;
-  final int value;
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, size: 36, color: color),
-          const SizedBox(height: 8),
-          Text('$value', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: color)),
-          Text(label, style: const TextStyle(color: Colors.black54)),
-        ]),
-      );
 }

@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
                 'name' => $name,
                 'brand' => $brand,
                 'model' => $model,
+                'category' => 'matic',
                 'year' => $year,
                 'price_per_day' => $price,
                 'description' => "$name tahun $year, kondisi terawat dan siap pakai.",
@@ -33,6 +34,8 @@ class DatabaseSeeder extends Seeder
                 'is_active' => true,
             ]);
         }
+
+        $this->call(CategorySampleSeeder::class);
     }
 
     private function seedUser(string $email, string $name, string $role, string $phone, string $address): void

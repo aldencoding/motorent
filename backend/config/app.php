@@ -67,6 +67,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Zona waktu usaha: dipakai dashboard untuk menentukan "hari ini" (WIB).
+    'business_timezone' => env('APP_BUSINESS_TIMEZONE', 'Asia/Jakarta'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

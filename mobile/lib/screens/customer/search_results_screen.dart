@@ -3,22 +3,26 @@ import 'package:provider/provider.dart';
 
 import '../../core/formatters.dart';
 import '../../core/motorcycle_filter.dart';
+import '../../models/motorcycle_category.dart';
 import '../../providers/motorcycle_provider.dart';
 import '../../widgets/booking_widgets.dart';
+import '../../widgets/category_chips.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/motorcycle_card.dart';
 import '../../widgets/period_selector.dart';
 import 'motorcycle_detail_screen.dart';
 
-/// Daftar motor untuk tanggal yang dipilih, dengan filter merek dan urutan harga.
+/// Daftar motor untuk tanggal yang dipilih, dengan filter kategori, merek, dan urutan harga.
 class SearchResultsScreen extends StatefulWidget {
-  const SearchResultsScreen({super.key});
+  const SearchResultsScreen({super.key, this.initialCategory});
+  final MotorcycleCategory? initialCategory;
 
   @override
   State<SearchResultsScreen> createState() => _SearchResultsScreenState();
 }
 
 class _SearchResultsScreenState extends State<SearchResultsScreen> {
+  late MotorcycleCategory? _category = widget.initialCategory;
   String? _brand;
   MotorcycleSort _sort = MotorcycleSort.cheapest;
 
@@ -34,10 +38,15 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     final period = provider.period;
     if (period == null) return const Scaffold(); // sedang logout
 
-    final brands = provider.motorcycles.map((m) => m.brand).toSet().toList()..sort();
-    // Merek terpilih bisa hilang setelah data dimuat ulang.
+    // Pilihan merek mengikuti kategori yang sedang dipilih.
+    final brands = filterMotorcycles(provider.motorcycles, category: _category)
+        .map((m) => m.brand)
+        .toSet()
+        .toList()
+      ..sort();
     final brand = brands.contains(_brand) ? _brand : null;
-    final motorcycles = filterMotorcycles(provider.motorcycles, brand: brand, sort: _sort);
+    final motorcycles =
+        filterMotorcycles(provider.motorcycles, category: _category, brand: brand, sort: _sort);
 
     Widget body;
     if (provider.isLoading) {
@@ -45,7 +54,9 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     } else if (provider.error != null) {
       body = ErrorView(message: provider.error!, onRetry: provider.load);
     } else if (motorcycles.isEmpty) {
-      body = const EmptyView('Belum ada motor tersedia.');
+      body = EmptyView(_category == null
+          ? 'Belum ada motor tersedia.'
+          : 'Belum ada motor kategori ${_category!.label}.');
     } else {
       body = RefreshIndicator(
         onRefresh: provider.load,
@@ -83,6 +94,18 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
             onPressed: _changePeriod,
             icon: const Icon(Icons.edit_calendar_outlined),
           ),
+          if (brands.length > 1)
+            PopupMenuButton<String>(
+              tooltip: 'Filter merek',
+              icon: Badge(isLabelVisible: brand != null, child: const Icon(Icons.filter_alt_outlined)),
+              // String kosong = semua merek (PopupMenuButton mengabaikan nilai null).
+              onSelected: (value) => setState(() => _brand = value.isEmpty ? null : value),
+              itemBuilder: (_) => [
+                CheckedPopupMenuItem(value: '', checked: brand == null, child: const Text('Semua merek')),
+                for (final b in brands)
+                  CheckedPopupMenuItem(value: b, checked: brand == b, child: Text(b)),
+              ],
+            ),
           PopupMenuButton<MotorcycleSort>(
             tooltip: 'Urutkan',
             icon: const Icon(Icons.sort),
@@ -96,25 +119,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       ),
       body: Column(children: [
         const StepIndicator(current: 0),
-        if (brands.length > 1)
-          SizedBox(
-            height: 52,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              children: [
-                for (final b in <String?>[null, ...brands])
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: ChoiceChip(
-                      label: Text(b ?? 'Semua'),
-                      selected: brand == b,
-                      onSelected: (_) => setState(() => _brand = b),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+        CategoryChips(selected: _category, onSelected: (c) => setState(() => _category = c)),
         Expanded(child: body),
       ]),
     );

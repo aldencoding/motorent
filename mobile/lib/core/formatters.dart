@@ -19,6 +19,18 @@ String formatDateTime(DateTime value) {
   return '${t.day} ${_months[t.month - 1]} ${t.year}, ${two(t.hour)}:${two(t.minute)}';
 }
 
+/// Angka ringkas untuk grafik. Contoh: 0 -> '0', 80000 -> '80rb', 1250000 -> '1,3jt'
+String formatCompact(int value) {
+  if (value >= 1000000) {
+    final millions = (value / 1000000).toStringAsFixed(value % 1000000 == 0 ? 0 : 1);
+    return '${millions.replaceAll('.', ',')}jt';
+  }
+  return value >= 1000 ? '${(value / 1000).round()}rb' : '$value';
+}
+
+/// Contoh: 'Sen'
+String dayName(DateTime date) => _days[date.weekday - 1];
+
 /// Contoh: 'Sen, 23 Nov 2026'
 String formatDayDate(DateTime date) =>
     '${_days[date.weekday - 1]}, ${date.day} ${_months[date.month - 1]} ${date.year}';

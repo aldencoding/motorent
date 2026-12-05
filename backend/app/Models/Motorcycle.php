@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'name', 'brand', 'model', 'year', 'plate_number',
+    'name', 'brand', 'model', 'category', 'year', 'plate_number',
     'price_per_day', 'description', 'image_url', 'status', 'is_active',
 ])]
 class Motorcycle extends Model
@@ -21,6 +21,9 @@ class Motorcycle extends Model
     public const STATUS_MAINTENANCE = 'maintenance';
 
     public const STATUSES = [self::STATUS_AVAILABLE, self::STATUS_UNAVAILABLE, self::STATUS_MAINTENANCE];
+
+    /** Satu motor satu kategori. Daftar yang sama ada di aplikasi (MotorcycleCategory). */
+    public const CATEGORIES = ['matic', 'bebek', 'sport', 'adventure', 'moge'];
 
     protected function casts(): array
     {

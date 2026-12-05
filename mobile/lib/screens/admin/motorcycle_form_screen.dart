@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/motorcycle.dart';
+import '../../models/motorcycle_category.dart';
 import '../../providers/motorcycle_provider.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -25,6 +26,7 @@ class _MotorcycleFormScreenState extends State<MotorcycleFormScreen> {
   late final TextEditingController _description;
   late final TextEditingController _imageUrl;
   late String _status;
+  MotorcycleCategory? _category; // motor baru: admin wajib memilih
   late bool _isActive;
   bool _saving = false;
 
@@ -43,6 +45,7 @@ class _MotorcycleFormScreenState extends State<MotorcycleFormScreen> {
     _description = TextEditingController(text: m?.description);
     _imageUrl = TextEditingController(text: m?.imageUrl);
     _status = m?.status ?? 'available';
+    _category = m?.category;
     _isActive = m?.isActive ?? true;
   }
 
@@ -61,6 +64,7 @@ class _MotorcycleFormScreenState extends State<MotorcycleFormScreen> {
       'name': _name.text.trim(),
       'brand': _brand.text.trim(),
       'model': _model.text.trim(),
+      'category': _category!.name,
       'year': int.parse(_year.text.trim()),
       'plate_number': _plate.text.trim(),
       'price_per_day': num.parse(_price.text.trim()),
@@ -95,6 +99,17 @@ class _MotorcycleFormScreenState extends State<MotorcycleFormScreen> {
             TextFormField(controller: _brand, decoration: const InputDecoration(labelText: 'Merek'), validator: _required),
             const SizedBox(height: 12),
             TextFormField(controller: _model, decoration: const InputDecoration(labelText: 'Model'), validator: _required),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<MotorcycleCategory>(
+              initialValue: _category,
+              decoration: const InputDecoration(
+                  labelText: 'Kategori', helperText: '250 cc ke atas masuk Moge'),
+              items: [
+                for (final c in MotorcycleCategory.values) DropdownMenuItem(value: c, child: Text(c.label)),
+              ],
+              onChanged: (v) => setState(() => _category = v),
+              validator: (v) => v == null ? 'Pilih kategori' : null,
+            ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _year,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/admin_provider.dart';
 import 'admin_bookings_screen.dart';
 import 'admin_customers_screen.dart';
 import 'admin_dashboard_screen.dart';
@@ -13,22 +15,30 @@ class AdminShell extends StatefulWidget {
 }
 
 class _AdminShellState extends State<AdminShell> {
-  int _index = 0;
+  static const _dashboardTab = 0;
+  static const _bookingsTab = 2;
+  int _index = _dashboardTab;
 
-  static const _pages = [
-    AdminDashboardScreen(),
-    AdminMotorcyclesScreen(),
-    AdminBookingsScreen(),
-    AdminCustomersScreen(),
-  ];
+  void _select(int index) {
+    // Angka dashboard disegarkan setiap kali admin kembali ke tabnya.
+    if (index == _dashboardTab && _index != _dashboardTab) {
+      context.read<AdminProvider>().loadDashboard();
+    }
+    setState(() => _index = index);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(index: _index, children: [
+        AdminDashboardScreen(onOpenBookings: () => _select(_bookingsTab)),
+        const AdminMotorcyclesScreen(),
+        const AdminBookingsScreen(),
+        const AdminCustomersScreen(),
+      ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: _select,
         destinations: const [
           NavigationDestination(
               icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Dashboard'),

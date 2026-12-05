@@ -62,6 +62,7 @@ class MotorcycleDetailScreen extends StatelessWidget {
             ]),
             const SizedBox(height: 12),
             SectionCard(title: 'Tentang motor', children: [
+              DetailRow('Kategori', m.category.label),
               DetailRow('Plat nomor', m.plateNumber),
               if ((m.description ?? '').isNotEmpty) ...[
                 const SizedBox(height: 6),

@@ -47,7 +47,7 @@ class MotorcycleCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-                    Text('${m.brand} • ${m.year}\n${m.plateNumber}',
+                    Text('${m.category.label} • ${m.brand} • ${m.year}\n${m.plateNumber}',
                         style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                     const SizedBox(height: 6),
                     StatusChip(m.displayStatus),

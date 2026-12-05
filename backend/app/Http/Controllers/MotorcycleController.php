@@ -85,6 +85,7 @@ class MotorcycleController extends Controller
             'name' => 'required|string|max:255',
             'brand' => 'required|string|max:100',
             'model' => 'required|string|max:100',
+            'category' => ['sometimes', 'required', Rule::in(Motorcycle::CATEGORIES)],
             'year' => 'required|integer|min:1990|max:'.(date('Y') + 1),
             'price_per_day' => 'required|numeric|min:1|max:99999999',
             'description' => 'nullable|string|max:2000',

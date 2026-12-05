@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
+import '../../models/motorcycle_category.dart';
 import '../../models/rental_period.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/motorcycle_provider.dart';
+import '../../widgets/category_chips.dart';
 import '../../widgets/gradient_header.dart';
 import '../../widgets/period_selector.dart';
 import 'search_results_screen.dart';
@@ -19,6 +21,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   RentalPeriod _period = RentalPeriod.startingFrom(DateTime.now());
+  MotorcycleCategory? _category;
 
   Future<void> _changePeriod() async {
     final picked = await pickRentalPeriod(context, _period);
@@ -30,7 +33,10 @@ class _HomeScreenState extends State<HomeScreen> {
     // Jika app terbuka melewati tengah malam, tanggal lama tidak dipakai lagi.
     final period = _period.validFrom(DateTime.now());
     provider.search(period);
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchResultsScreen()));
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => SearchResultsScreen(initialCategory: _category)),
+    );
     // Tanggal bisa diubah di halaman hasil; samakan dengan beranda.
     if (mounted) setState(() => _period = provider.period ?? period);
   }
@@ -73,7 +79,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.all(16),
                       child: Column(children: [
                         PeriodSelector(period: _period, onTap: _changePeriod),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: CategoryChips(
+                            selected: _category,
+                            wrap: true,
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            onSelected: (c) => setState(() => _category = c),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         FilledButton.icon(
                           onPressed: _search,
                           icon: const Icon(Icons.search),
